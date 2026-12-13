@@ -291,7 +291,15 @@ public final class ChunkProcessor {
             if (dest < 0) {
                 it.remove();
             } else if (dest != src) {
-                pos.set(1, DoubleTag.valueOf(y + (dest - src)));
+                int shift = dest - src;
+                pos.set(1, DoubleTag.valueOf(y + shift));
+                // Item frames, paintings and leashes also store the block they hang on.
+                tag.getIntArray("block_pos").ifPresent(p -> {
+                    if (p.length == 3) {
+                        tag.putIntArray("block_pos", new int[]{p[0], p[1] + shift, p[2]});
+                    }
+                });
+                tag.getInt("TileY").ifPresent(t -> tag.putInt("TileY", t + shift));
             }
         }
         for (CompoundTag tag : extra) {
