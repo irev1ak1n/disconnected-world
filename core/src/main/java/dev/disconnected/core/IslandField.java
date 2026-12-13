@@ -171,6 +171,19 @@ public final class IslandField {
         return out;
     }
 
+    /**
+     * True when some island could still hold part of the given original-world box (inclusive).
+     * Conservative: it ignores island shaping, so it may keep a structure whose blocks were all cut.
+     */
+    public boolean survives(int x0, int y0, int z0, int x1, int y1, int z1) {
+        for (Island island : inArea(x0, z0, x1, z1)) {
+            if (island.minY() - island.lift() <= y1 && island.maxY() - island.lift() > y0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public Island islandAt(int x, int y, int z) {
         for (Island island : inArea(x, z, x, z)) {
             int lo = columnBottom(island, x, z);

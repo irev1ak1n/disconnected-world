@@ -54,8 +54,8 @@ def owner(x, y, z):
 outside = [p for p in solid if owner(*p) is None]
 from collections import Counter
 print("solid blocks outside every island box:", len(outside), Counter(names[p] for p in outside).most_common(8))
-# fluids may legitimately flow into the gaps; anything else outside is a defect
-defects = [p for p in outside if "water" not in names[p] and "lava" not in names[p]]
+# fluids and falling blocks may legitimately move into the gaps; anything else outside is a defect
+defects = [p for p in outside if not any(f in names[p] for f in ("water", "lava", "gravel", "sand"))]
 print("non-fluid blocks outside:", len(defects), Counter(names[p] for p in defects).most_common(8), defects[:5])
 outside = defects
 
@@ -103,9 +103,26 @@ print("populated islands above Y=100:", len(high), "of", len([i for i in inner_i
 print("high islands with surface blocks:", sum(1 for i in high if any(by_island[i][b] for b in surface_blocks)))
 print("islands with deepslate:", sum(1 for i in populated if by_island[i]["minecraft:deepslate"]),
       "with ores:", sum(1 for i in populated if any(n.endswith("_ore") for n in by_island[i])))
+# block entities must sit on a block of their own kind and keep their loot
+be_total = be_misplaced = be_loot = 0
+starts = Counter()
+for chunk in chunks.values():
+    for be in chunk.nbt.get("block_entities", []):
+        be_total += 1
+        pos = (be["x"], be["y"], be["z"])
+        block = names.get(pos, "minecraft:air")
+        if block == "minecraft:air" or be["id"].split(":")[1] not in block.split(":")[1] and block.split(":")[1] not in be["id"]:
+            be_misplaced += 1
+        if "LootTable" in be:
+            be_loot += 1
+    for key, start in chunk.nbt.get("structures", {}).get("starts", {}).items():
+        if start.get("id") != "INVALID":
+            starts[key] += 1
+print("block entities", be_total, "misplaced", be_misplaced, "with loot tables", be_loot)
+print("structure starts kept", dict(starts))
 print("server errors", len(errors))
 for line in errors[:10]:
     print(line)
-ok = (not outside and len(populated) >= 60 and max(stack_sizes) >= 3 and not errors and gap_min >= 6)
+ok = (be_misplaced == 0 and not outside and len(populated) >= 60 and max(stack_sizes) >= 3 and not errors and gap_min >= 6)
 print("RESULT", "PASS" if ok else "FAIL")
 sys.exit(0 if ok else 1)

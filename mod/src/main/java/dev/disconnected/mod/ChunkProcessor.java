@@ -3,6 +3,7 @@ package dev.disconnected.mod;
 import dev.disconnected.core.IslandField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
@@ -14,7 +15,13 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -44,8 +51,7 @@ public final class ChunkProcessor {
 
         LevelChunkSection[] sections = chunk.getSections();
         int minSection = ChunkCompat.minSectionY(chunk);
-        List<BlockPos> blockEntities = new ArrayList<>(proto.getBlockEntities().keySet());
-        blockEntities.addAll(proto.getBlockEntityNbts().keySet());
+        Map<BlockPos, CompoundTag> blockEntities = collectBlockEntities(level, proto);
 
         for (LevelChunkSection section : sections) {
             section.acquire();
@@ -89,20 +95,89 @@ public final class ChunkProcessor {
             for (LevelChunkSection section : sections) {
                 section.release();
             }
-            // Block entities of moved or removed blocks no longer match their block.
-            for (BlockPos pos : blockEntities) {
-                int column = (pos.getZ() & 15) << 4 | (pos.getX() & 15);
-                BlockState now = sections[(pos.getY() >> 4) - minSection]
-                        .getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
-                if (!now.hasBlockEntity() || mask.find(column, pos.getY()) < 0 || mask.lift(column,
-                        mask.find(column, pos.getY())) != 0) {
-                    proto.removeBlockEntity(pos);
-                }
-            }
+            moveBlockEntities(proto, blockEntities, mask, sections, minSection);
             Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.MOTION_BLOCKING,
                     Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Heightmap.Types.OCEAN_FLOOR,
                     Heightmap.Types.WORLD_SURFACE));
             ChunkCompat.markUnsaved(chunk);
+        }
+        dropVanishedStructures(chunk, field);
+    }
+
+    private static Map<BlockPos, CompoundTag> collectBlockEntities(ServerLevel level, ProtoChunk proto) {
+        Map<BlockPos, CompoundTag> out = new HashMap<>();
+        for (Map.Entry<BlockPos, CompoundTag> pending : proto.getBlockEntityNbts().entrySet()) {
+            out.put(pending.getKey(), pending.getValue().copy());
+        }
+        for (BlockPos pos : new ArrayList<>(proto.getBlockEntities().keySet())) {
+            CompoundTag tag = proto.getBlockEntityNbtForSaving(pos, level.registryAccess());
+            if (tag != null) {
+                out.put(pos, tag);
+            }
+        }
+        return out;
+    }
+
+    // Block entities travel with their blocks: data is rewritten to the destination position.
+    private static void moveBlockEntities(ProtoChunk proto, Map<BlockPos, CompoundTag> sources,
+                                          IslandField.ColumnRanges mask, LevelChunkSection[] sections,
+                                          int minSection) {
+        for (BlockPos pos : sources.keySet()) {
+            int column = (pos.getZ() & 15) << 4 | (pos.getX() & 15);
+            int range = mask.find(column, pos.getY());
+            BlockState now = sections[(pos.getY() >> 4) - minSection]
+                    .getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
+            // Only an unlifted block that is still a block-entity block keeps its entity in place.
+            if (range < 0 || mask.lift(column, range) != 0 || !now.hasBlockEntity()) {
+                proto.removeBlockEntity(pos);
+            }
+        }
+        for (Map.Entry<BlockPos, CompoundTag> entry : sources.entrySet()) {
+            BlockPos pos = entry.getKey();
+            int column = (pos.getZ() & 15) << 4 | (pos.getX() & 15);
+            for (int r = 0; r < mask.count(column); r++) {
+                int lift = mask.lift(column, r);
+                int y = pos.getY() + lift;
+                if (lift == 0 || y < mask.lo(column, r) || y >= mask.hi(column, r)) {
+                    continue;
+                }
+                BlockState state = sections[(y >> 4) - minSection].getBlockState(pos.getX() & 15, y & 15,
+                        pos.getZ() & 15);
+                if (state.hasBlockEntity()) {
+                    CompoundTag moved = entry.getValue().copy();
+                    moved.putInt("x", pos.getX());
+                    moved.putInt("y", y);
+                    moved.putInt("z", pos.getZ());
+                    proto.setBlockEntityNbt(moved);
+                }
+            }
+        }
+    }
+
+    // A start with no piece over surviving terrain would only mislead /locate and Eyes of Ender.
+    private static void dropVanishedStructures(ChunkAccess chunk, IslandField field) {
+        Map<Structure, StructureStart> starts = chunk.getAllStarts();
+        if (starts.isEmpty()) {
+            return;
+        }
+        Map<Structure, StructureStart> kept = new HashMap<>(starts);
+        boolean changed = false;
+        for (Map.Entry<Structure, StructureStart> entry : starts.entrySet()) {
+            boolean alive = !entry.getValue().isValid();
+            for (StructurePiece piece : entry.getValue().getPieces()) {
+                var box = piece.getBoundingBox();
+                if (field.survives(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                    alive = true;
+                    break;
+                }
+            }
+            if (!alive) {
+                kept.remove(entry.getKey());
+                changed = true;
+            }
+        }
+        if (changed) {
+            chunk.setAllStarts(kept);
         }
     }
 
