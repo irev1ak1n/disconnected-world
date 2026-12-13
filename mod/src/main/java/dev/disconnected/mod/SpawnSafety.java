@@ -22,7 +22,7 @@ import java.util.List;
 final class SpawnSafety {
     private static final int SEARCH_RADIUS = 512;
     private static final int MAX_ISLANDS = 1200;
-    private static final long TIME_BUDGET_NANOS = 60_000_000_000L;
+    private static final long TIME_BUDGET_NANOS = 30_000_000_000L;
 
     private SpawnSafety() {
     }
@@ -92,14 +92,23 @@ final class SpawnSafety {
         islands.sort(Comparator.comparingInt((Island i) -> Commands.category(i).equals("surface") ? 0 : 1)
                 .thenComparingDouble(i -> sq((i.minX() + i.maxX()) / 2.0) + sq((i.minZ() + i.maxZ()) / 2.0)));
         DisconnectedWorld.LOGGER.info("spawn search: {} candidate islands", islands.size());
+        // First look only at chunks that are already loaded around the origin; load more only if that fails.
+        BlockPos found = search(level, field, islands, false, System.nanoTime() + 5_000_000_000L);
+        if (found == null) {
+            found = search(level, field, islands, true, System.nanoTime() + TIME_BUDGET_NANOS);
+        }
+        if (found == null) {
+            DisconnectedWorld.LOGGER.info("spawn search rejections: {}", REASONS);
+        }
+        return found;
+    }
+
+    private static BlockPos search(ServerLevel level, IslandField field, List<Island> islands, boolean load,
+                                   long deadline) {
         BlockPos fallback = null;
         int fallbackAt = 0;
-        long deadline = System.nanoTime() + TIME_BUDGET_NANOS;
         for (int n = 0; n < Math.min(MAX_ISLANDS, islands.size()); n++) {
-            if (System.nanoTime() > deadline) {
-                break;
-            }
-            if (fallback != null && n - fallbackAt > 100) {
+            if (System.nanoTime() > deadline || (fallback != null && n - fallbackAt > 100)) {
                 break;
             }
             Island island = islands.get(n);
@@ -107,13 +116,13 @@ final class SpawnSafety {
             for (int dx = -2; dx <= 2 && best == null; dx++) {
                 for (int dz = -2; dz <= 2 && best == null; dz++) {
                     best = standable(level, field, island, (island.minX() + island.maxX()) / 2 + dx * 2,
-                            (island.minZ() + island.maxZ()) / 2 + dz * 2);
+                            (island.minZ() + island.maxZ()) / 2 + dz * 2, load);
                 }
             }
             if (best == null) {
                 continue;
             }
-            if (hasWood(level, island)) {
+            if (hasWood(level, island, load)) {
                 return best;
             }
             if (fallback == null) {
@@ -121,7 +130,6 @@ final class SpawnSafety {
                 fallbackAt = n;
             }
         }
-        DisconnectedWorld.LOGGER.info("spawn search rejections: {}", REASONS);
         return fallback;
     }
 
@@ -137,8 +145,11 @@ final class SpawnSafety {
         return v * v;
     }
 
-    private static BlockPos standable(ServerLevel level, IslandField field, Island island, int x, int z) {
-        // Level.getHeight reports the minimum for chunks that are not loaded, so load it first.
+    private static BlockPos standable(ServerLevel level, IslandField field, Island island, int x, int z,
+                                      boolean load) {
+        if (!load && !level.hasChunk(x >> 4, z >> 4)) {
+            return null;
+        }
         level.getChunk(x >> 4, z >> 4);
         int bottom = field.columnBottom(island, x, z);
         if (bottom < 0) {
@@ -186,9 +197,12 @@ final class SpawnSafety {
         return feet;
     }
 
-    private static boolean hasWood(ServerLevel level, Island island) {
+    private static boolean hasWood(ServerLevel level, Island island, boolean load) {
         for (int x = island.minX(); x < island.maxX(); x += 2) {
             for (int z = island.minZ(); z < island.maxZ(); z += 2) {
+                if (!load && !level.hasChunk(x >> 4, z >> 4)) {
+                    continue;
+                }
                 level.getChunk(x >> 4, z >> 4);
                 for (int y = island.maxY() - 1; y >= Math.max(island.minY(), island.maxY() - 24); y--) {
                     if (level.getBlockState(new BlockPos(x, y, z)).is(BlockTags.LOGS)) {
