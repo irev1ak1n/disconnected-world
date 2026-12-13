@@ -62,6 +62,8 @@ between rounds. Fluid modes, seed -77, 256 chunks, one run on a heavily loaded m
 memory, so absolute times are inflated): average tick vanilla 4.1 ms, natural 8.9 ms, contained 5.5 ms, controlled
 5.6 ms (125979 fluid ticks deferred by the budget). Generation 33 s vanilla, 54-60 s with the mod. `controlled` is the
 default because it keeps the natural edge flow while cutting the tick cost by about 37 percent against natural.
+Compact preset, seed 424242, 256 chunks, 1.21.11, one run: generation 28 s vanilla, 71 s natural, 63 s contained, 62 s controlled
+(65152 fluid ticks deferred); average tick 7.0, 3.0, 2.4 and 4.4 ms. The mod's chunk pass averaged 15-17 ms per chunk here.
 
 ## Known limitations
 
