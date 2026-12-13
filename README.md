@@ -17,7 +17,15 @@ islands stacked in three dimensions. Supports Minecraft 1.21.11 and 26.3, single
 - `mod/ChunkProcessor` runs after features and before lighting. It rebuilds each column from the island mask: blocks are
   copied from the island's source height (Overworld islands above the ground borrow surface, underground or deep terrain),
   everything else becomes air. Biomes, block entities and structure starts move with the terrain.
-- Protection keeps stronghold portal rooms, Nether fortress throne rooms and the End arena whole.
+- Structures move as a unit: every piece of one structure shifts by the lift of the island hosting its first piece, so
+  pieces stay aligned. A structure with no host island is removed (its start too, so `/locate` and Eyes of Ender only
+  point at structures that exist). Block entities, loot containers and generated entities (villagers, item frames) move
+  with their blocks. Pieces only appear where the island mask keeps them.
+- Protection places stronghold portal rooms, fortress throne rooms, Bastion remnants and End cities whole, and leaves the
+  End arena (with the obsidian towers, exit portal and gateways) untouched.
+- The Nether and the outer End islands use terrain lifting too: higher slots borrow bands of the original 0-127 Nether
+  or End terrain.
+- Fluid modes: `natural`, `contained`, and `controlled` (default), which caps fluid ticks per level and game tick.
 - Spawn search picks a surface island with soil, headroom and nearby wood. New players over the void are moved there.
 
 Settings and commands: see [CONFIGURATION.md](CONFIGURATION.md). Commands (permission level 2):
@@ -30,7 +38,9 @@ Settings and commands: see [CONFIGURATION.md](CONFIGURATION.md). Commands (permi
 
 Real-server checks (set `ACCEPT_MINECRAFT_EULA=true`, `DW_MEMORY=1500M`; they run on localhost):
 `tools/verify_islands.py`, `verify_progression.py`, `verify_spawn.py`, `verify_commands.py`,
-`verify_nether_persist.py`, `perf.py`. See [MANUAL_TEST.md](MANUAL_TEST.md) for the gameplay checklist.
+`verify_nether_persist.py`, `verify_structures.py`, `verify_multiplayer.py`, `verify_endgame.py`,
+`perf.py`, `perf_gen.py`. The multiplayer and endgame scripts use scripted bots (Mineflayer on 1.21.11, MCProtocolLib on
+26.3): this is automated client testing, not human gameplay. See [MANUAL_TEST.md](MANUAL_TEST.md) for the gameplay checklist.
 
 ## Measured so far (automated, dedicated server, no real client)
 
@@ -46,11 +56,13 @@ Real-server checks (set `ACCEPT_MINECRAFT_EULA=true`, `DW_MEMORY=1500M`; they ru
 
 ## Known limitations
 
-- Lifting and the stack-height distribution apply to the Overworld only; the Nether and End carve in place.
-- Structures whose pieces sit on islands with different lifts keep their blocks but may be split or misaligned in height.
-  Structure start coordinates keep their original Y, so `/locate` Y is not meaningful.
+- Structure start and bounding-box Y values keep their original height (they are shared objects and are not edited), so
+  `/locate` Y is not meaningful and mob spawning that depends on a structure's bounding box can miss relocated pieces.
+- A structure whose host island is smaller than the structure loses the pieces that fall outside the island mask,
+  except critical ones, which are always placed.
 - Tall terrain above an island's source band is clipped.
-- Bastion treasure rooms, End gateways and End cities have no dedicated protection yet.
-- Fluids at island edges flow into the gaps; there is no per-tick budget (the `controlled` mode is not implemented).
-- Not tested yet: a real game client, multiplayer with several players, Eyes of Ender chain to the End portal,
-  the dragon fight, long-distance exploration, benchmarks beyond the single run above.
+- Generation costs more CPU than vanilla (lighting complex geometry plus the extra neighbour requirement); see the timing
+  numbers in the release notes below.
+- The scripted clients cannot walk, fight or respawn. Portal activation, block placement, breaking, reconnection and
+  restart are exercised with real packets; entering portals, the dragon kill and the credits are driven by server
+  commands. A human playthrough is still listed in MANUAL_TEST.md.

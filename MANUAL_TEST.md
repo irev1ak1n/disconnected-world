@@ -12,3 +12,7 @@ Run with a real client; none of this is covered by the automated scripts.
 8. Enter the End: the central island and towers are intact, the dragon fight works, the exit portal returns you.
 9. Join from a second (vanilla) client on a dedicated server.
 10. `/disconnectedworld inspect`, `locate`, `stats`, `reload`.
+11. Villages, mineshafts and temples: chests still hold loot, villagers stand on the ground, structures are not cut in half.
+12. Bastion: the treasure room is complete. End city: ships and Elytra exist. Outer End islands lie at varied heights.
+13. Fluid mode `controlled`: open a large lava or water body over the void and watch the tick rate with `/tick query`.
+14. Two or more real players explore in different directions; bridge, reconnect, restart the server.
