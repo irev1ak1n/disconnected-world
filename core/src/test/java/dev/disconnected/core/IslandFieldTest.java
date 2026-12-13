@@ -124,4 +124,26 @@ class IslandFieldTest {
                 new IslandConfig(9, 8, 8, 8, 8, 8, 4, 4, 6, 6, 2, 2, 0, 0, 128, 1, IslandConfig.Shape.NATURAL),
                 1, "x", 0, 128));
     }
+
+    @Test
+    void liftedSourceBandStaysInsideTheWorldAndHighSlotsBorrowTerrain() {
+        IslandField f = field(11);
+        int lifted = 0;
+        int high = 0;
+        for (Island i : area(f, 500)) {
+            assertTrue(i.minY() - i.lift() >= -64 && i.maxY() - i.lift() <= 320, i.toString());
+            if (i.minY() >= 100) {
+                high++;
+                // High slots must borrow terrain from at or below the surface band.
+                assertTrue(i.maxY() - i.lift() <= 140, i.toString());
+            }
+            if (i.lift() != 0) {
+                lifted++;
+            }
+            if (i.maxY() <= 56) {
+                assertEquals(0, i.lift());
+            }
+        }
+        assertTrue(high > 100 && lifted > 100);
+    }
 }

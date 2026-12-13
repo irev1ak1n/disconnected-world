@@ -17,7 +17,7 @@ public final class IslandDump {
         IslandField field = new IslandField(IslandConfig.classic(), seed, dim, minY, maxY);
         for (Island i : field.inArea(x0, z0, x1, z1)) {
             System.out.println(i.id() + " " + i.minX() + " " + i.minY() + " " + i.minZ() + " " + i.maxX() + " "
-                    + i.maxY() + " " + i.maxZ());
+                    + i.maxY() + " " + i.maxZ() + " " + i.lift());
         }
     }
 }

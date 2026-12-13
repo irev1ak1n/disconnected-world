@@ -21,6 +21,7 @@ public final class IslandField {
     private final long seed;
     private final int minY;
     private final int maxY;
+    private final boolean lifting;
     private final ConcurrentHashMap<Long, Island[]> cache = new ConcurrentHashMap<>();
 
     public IslandField(IslandConfig cfg, long worldSeed, String dimension, int minY, int maxY) {
@@ -32,6 +33,8 @@ public final class IslandField {
         this.seed = Hashing.combine(Hashing.combine(worldSeed, stringHash(dimension)), IslandConfig.ALGORITHM_VERSION);
         this.minY = minY;
         this.maxY = maxY;
+        // Only the Overworld has terrain whose height range makes lifting meaningful.
+        this.lifting = dimension.equals("minecraft:overworld");
     }
 
     private static long stringHash(String s) {
@@ -118,10 +121,35 @@ public final class IslandField {
                 int spanZ = cfg.cellZ() - l - 2 * padH;
                 int x0 = cellX * cfg.cellX() + padH + Hashing.range(Hashing.combine(ih, 3), 0, spanX);
                 int z0 = cellZ * cfg.cellZ() + padH + Hashing.range(Hashing.combine(ih, 4), 0, spanZ);
-                out.add(new Island(Hashing.mix(ih), cellX, cellZ, region, i, x0, bottom, z0, x0 + w, top, z0 + l));
+                out.add(new Island(Hashing.mix(ih), cellX, cellZ, region, i, x0, bottom, z0, x0 + w, top, z0 + l,
+                        liftFor(ih, bottom, thick[i])));
             }
         }
         return out.toArray(new Island[0]);
+    }
+
+    /**
+     * Picks which original terrain fills an island. Slots that sit inside the vanilla ground stay in
+     * place; higher slots borrow a band of surface, underground or deep terrain so every elevation
+     * can hold real terrain. Returns destination minus source Y.
+     */
+    private int liftFor(long ih, int bottom, int thickness) {
+        if (!lifting || bottom + thickness <= 56) {
+            return 0;
+        }
+        long h = Hashing.combine(ih, 77);
+        double kind = Hashing.unit(h);
+        int src;
+        if (kind < 0.5) {
+            int anchor = Hashing.range(Hashing.combine(h, 1), 60, 76);
+            src = anchor - Math.round(thickness * 0.6f);
+        } else if (kind < 0.8) {
+            src = Hashing.range(Hashing.combine(h, 2), 0, Math.max(0, 56 - thickness));
+        } else {
+            src = Hashing.range(Hashing.combine(h, 3), minY, Math.max(minY, -8 - thickness));
+        }
+        src = Math.max(minY, Math.min(src, maxY - thickness));
+        return bottom - src;
     }
 
     /** Islands whose columns touch the given block rectangle (inclusive). */
@@ -206,7 +234,7 @@ public final class IslandField {
         private final int stride;
 
         public ColumnRanges(int maxPerColumn) {
-            this.stride = maxPerColumn * 2;
+            this.stride = maxPerColumn * 3;
             this.data = new int[256 * stride];
         }
 
@@ -215,27 +243,37 @@ public final class IslandField {
         }
 
         public int lo(int column, int i) {
-            return data[column * stride + i * 2];
+            return data[column * stride + i * 3];
         }
 
         public int hi(int column, int i) {
-            return data[column * stride + i * 2 + 1];
+            return data[column * stride + i * 3 + 1];
+        }
+
+        public int lift(int column, int i) {
+            return data[column * stride + i * 3 + 2];
+        }
+
+        /** Index of the range containing y, or -1. */
+        public int find(int column, int y) {
+            for (int i = 0; i < counts[column]; i++) {
+                if (y >= lo(column, i) && y < hi(column, i)) {
+                    return i;
+                }
+            }
+            return -1;
         }
 
         public boolean keeps(int column, int y) {
-            for (int i = 0; i < counts[column]; i++) {
-                if (y >= lo(column, i) && y < hi(column, i)) {
-                    return true;
-                }
-            }
-            return false;
+            return find(column, y) >= 0;
         }
 
-        void add(int column, int lo, int hi) {
+        void add(int column, int lo, int hi, int lift) {
             int n = counts[column]++;
-            int base = column * stride + n * 2;
+            int base = column * stride + n * 3;
             data[base] = lo;
             data[base + 1] = hi;
+            data[base + 2] = lift;
         }
     }
 
@@ -248,7 +286,7 @@ public final class IslandField {
                 for (int lz = 0; lz < 16; lz++) {
                     int lo = columnBottom(island, bx + lx, bz + lz);
                     if (lo >= 0) {
-                        out.add(lz << 4 | lx, lo, island.maxY());
+                        out.add(lz << 4 | lx, lo, island.maxY(), island.lift());
                     }
                 }
             }

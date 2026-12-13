@@ -86,9 +86,24 @@ for v in cols.values():
 print("min vertical gap between stacked islands", gap_min)
 print("widths", sorted({i[3] - i[0] for i in populated}))
 print("thicknesses", sorted({i[4] - i[1] for i in populated}))
+# what kind of terrain each populated island holds, by elevation
+def kind(i):
+    return i
+surface_blocks = {"minecraft:grass_block", "minecraft:sand", "minecraft:snow_block", "minecraft:podzol", "minecraft:red_sand"}
+by_island = {}
+for p in solid:
+    o = owner(*p)
+    if o:
+        d = by_island.setdefault(o, Counter())
+        d[names[p]] += 1
+high = [i for i in populated if i[1] >= 100]
+print("populated islands above Y=100:", len(high), "of", len([i for i in inner_islands if i[1] >= 100]))
+print("high islands with surface blocks:", sum(1 for i in high if any(by_island[i][b] for b in surface_blocks)))
+print("islands with deepslate:", sum(1 for i in populated if by_island[i]["minecraft:deepslate"]),
+      "with ores:", sum(1 for i in populated if any(n.endswith("_ore") for n in by_island[i])))
 print("server errors", len(errors))
 for line in errors[:10]:
     print(line)
-ok = (not outside and len(populated) >= 20 and max(stack_sizes) >= 3 and not errors and gap_min >= 6)
+ok = (not outside and len(populated) >= 60 and max(stack_sizes) >= 3 and not errors and gap_min >= 6)
 print("RESULT", "PASS" if ok else "FAIL")
 sys.exit(0 if ok else 1)
