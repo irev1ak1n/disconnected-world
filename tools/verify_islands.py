@@ -20,7 +20,9 @@ try:
 finally:
     server.stop()
 log = server.log_text()
-errors = [l for l in server.lines if "ERROR" in l or "Exception" in l]
+# 26.3 logs Windows performance-counter noise from its own system-info code
+NOISE = ("Perflib", "oshi.", "com.sun.jna")
+errors = [l for l in server.lines if ("ERROR" in l or "Exception" in l) and not any(n in l for n in NOISE)]
 
 chunks = anvil.read_world(server.dir / "world")
 solid = set()
