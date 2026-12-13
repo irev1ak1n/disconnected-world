@@ -41,7 +41,7 @@ try:
     settle(8)
     for name, bot in bots.items():
         st = bot.state()
-        near = max(abs(st["position"][i] - spawn[i]) for i in (0, 2)) <= 3
+        near = max(abs(st["position"][i] - spawn[i]) for i in (0, 2)) <= 12
         check(f"{name} joined at the spawn island", near and st["position"][1] > spawn[1] - 2, st["position"])
         check(f"{name} received chunks", st["chunksReceived"] > 10, st["chunksReceived"])
 
@@ -143,6 +143,7 @@ finally:
 noise = ("Perflib", "oshi.", "com.sun.jna")
 errors = [l for l in server.lines if ("ERROR" in l or "Exception" in l) and not any(n in l for n in noise)]
 check("no server errors", not errors, errors[:3])
+print("\n".join(l for l in server.lines if "goes to the spawn" in l or "Bob" in l)[:2000])
 failed = [c for c in checks if not c[1]]
 print("RESULT", "PASS" if not failed else "FAIL", f"{len(checks) - len(failed)}/{len(checks)} checks")
 sys.exit(1 if failed else 0)

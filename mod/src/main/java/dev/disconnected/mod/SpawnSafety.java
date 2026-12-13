@@ -67,17 +67,18 @@ final class SpawnSafety {
         if (level == null) {
             return;
         }
-        BlockPos feet = player.blockPosition();
-        for (int i = 1; i <= 8; i++) {
-            if (!level.getBlockState(feet.below(i)).isAir()) {
-                return;
-            }
-        }
         MinecraftServer server = level.getServer();
         BlockPos spawn = server.getRespawnData().pos();
-        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
-                "execute in minecraft:overworld run tp " + player.getStringUUID() + " " + spawn.getX() + " "
-                        + spawn.getY() + " " + spawn.getZ());
+        // Vanilla drops new players on the topmost island over the spawn column, which may be unsafe.
+        if (player.blockPosition().distSqr(spawn) < 9) {
+            return;
+        }
+        DisconnectedWorld.LOGGER.info("new player {} at {} goes to the spawn", player.getName().getString(),
+                player.blockPosition().toShortString());
+        // The player is not fully in the world while the join event runs, so wait for the next server task.
+        ServerLevel overworld = server.overworld();
+        server.execute(() -> player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
+                java.util.Set.of(), player.getYRot(), player.getXRot(), true));
     }
 
     static BlockPos find(ServerLevel level) {

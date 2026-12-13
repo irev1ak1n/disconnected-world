@@ -68,14 +68,23 @@ try:
     server.command("gamemode survival Alice")
     server.command(f"tp Alice {cx} {fy + 1} {cz}")
     server.command("give Alice minecraft:ender_eye 12")
-    time.sleep(6)
+    for _ in range(10):
+        time.sleep(3)
+        if "ender_eye" in alice.state()["items"]:
+            break
+        server.command("give Alice minecraft:ender_eye 12")
+    print("items", alice.state()["items"])
     alice.call("equip", item="ender_eye")
-    for f in frames:
-        try:
-            alice.call("activate", pos=list(f))
-        except Exception as e:
-            print("activate error", e)
-        time.sleep(0.6)
+    for attempt in range(4):
+        for f in frames:
+            if test(server, f"execute if block {f[0]} {f[1]} {f[2]} minecraft:end_portal_frame[eye=true]"):
+                continue
+            try:
+                alice.call("equip", item="ender_eye")
+                alice.call("activate", pos=list(f))
+            except Exception as e:
+                print("activate error", e)
+            time.sleep(1.0)
     time.sleep(4)
     filled = sum(test(server, f"execute if block {f[0]} {f[1]} {f[2]} minecraft:end_portal_frame[eye=true]") for f in frames)
     check("bot filled all 12 frames with Eyes of Ender", filled == 12, filled)
@@ -123,8 +132,8 @@ try:
     # return through the exit portal
     if portal_blocks:
         px, py, pz = portal_blocks[0]
-        server.command(f"execute in minecraft:the_end run tp Alice {px} {py} {pz}")
-        time.sleep(15)
+        server.command(f"execute in minecraft:the_end run tp Alice {px + 0.5} {py + 0.2} {pz + 0.5}")
+        time.sleep(25)
         dim = dimension(server, "Alice")
         pos = server.text("data get entity Alice Pos")
         nums = list(map(float, re.findall(r"(-?\d+\.\d+)d", pos)))
