@@ -11,13 +11,16 @@ from mcserver import Server, ROOT
 VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.21.11"
 SEED = sys.argv[2] if len(sys.argv) > 2 else "-77"
 R = 8
+PRESET = sys.argv[3] if len(sys.argv) > 3 else "classic_3d"
 base = json.loads((ROOT / "core/src/main/java/dev/disconnected/core/ConfigFile.java").read_text()
                   .split('DEFAULT_TEXT = """')[1].split('"""')[0])
 rows = []
-for name, mod, fluid in (("vanilla", False, None), ("natural", True, "natural"), ("contained", True, "contained")):
+for name, mod, fluid in (("vanilla", False, None), ("natural", True, "natural"), ("contained", True, "contained"),
+                         ("controlled", True, "controlled")):
     config = None
     if fluid:
         base["fluidMode"] = fluid
+        base["preset"] = PRESET
         config = json.dumps(base)
     server = Server(f"perf-{VERSION}-{name}", VERSION, port=25640, mod=mod, properties={"level-seed": SEED}).setup(config=config)
     try:
