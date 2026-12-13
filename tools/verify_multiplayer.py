@@ -28,7 +28,7 @@ def settle(seconds=3):
 
 
 server = Server(f"verify-{VERSION}-multiplayer-{SEED}", VERSION, port=25670,
-                properties={"level-seed": SEED, "gamemode": "survival"}).setup()
+                properties={"level-seed": SEED, "gamemode": "survival", "allow-flight": "true"}).setup()
 bots = {}
 try:
     server.start()
@@ -93,7 +93,11 @@ try:
     settle(3)
     server_has = [("Test passed" in server.text(f"execute if block {x} {y} {z} minecraft:cobblestone")) for x, y, z in placed]
     check("bridge blocks placed in the void exist on the server", all(server_has) and len(placed) == 3, server_has)
-    seen_by_bob = [bob.block(p) for p in placed]
+    try:
+        seen_by_bob = [bob.block(p) for p in placed]
+    except Exception:
+        print('bob client ended:', bob.events[-8:], flush=True)
+        raise
     check("another player sees the bridge blocks", all(b and b["name"] == "cobblestone" for b in seen_by_bob), seen_by_bob)
     server.command(f"tp Bob {px} {py + 1} {pz}")
     settle(2)
