@@ -57,6 +57,7 @@ for chunk in chunks.values():
                                         and not (short == "banner" and "banner" in block)
                                         and not (short == "skull" and "head" in block or "skull" in block)
                                         and not (short == "bed" and "bed" in block)
+                                        and not (short == "beehive" and "bee" in block)
                                         and not (short == "mob_spawner" and "spawner" in block)):
             misplaced += 1
             print("misplaced:", be["id"], (be["x"], be["y"], be["z"]), block)
