@@ -1,0 +1,4 @@
+{
+  "1.21.11": {"java": 21, "fabricApi": "0.141.7+1.21.11", "layers": ["chunk-modern", "pos-field", "pipeline-pyramid"]},
+  "26.3": {"java": 25, "fabricApi": "0.169.0+26.3", "layers": ["chunk-modern", "pos-record", "pipeline-pyramid"]}
+}

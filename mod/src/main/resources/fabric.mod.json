@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "disconnectedworld",
+  "version": "${version}",
+  "name": "Disconnected World",
+  "description": "Minecraft, but the entire world is made of floating islands in three dimensions.",
+  "authors": ["Illia Reviakin"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.disconnected.mod.DisconnectedWorld"]
+  },
+  "mixins": ["disconnectedworld.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,31 @@
+import groovy.json.JsonSlurper
+
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    plugins {
+        id 'net.fabricmc.fabric-loom' version "${loom_version}"
+        id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+    }
+}
+
+rootProject.name = 'disconnected-world'
+
+include 'core'
+
+def table = new JsonSlurper().parse(file('versions.json'))
+def wanted = providers.gradleProperty('mc').map { it.split(',') as List }.getOrElse(table.keySet() as List)
+wanted.each { mc ->
+    if (!table.containsKey(mc)) {
+        throw new GradleException("unknown Minecraft version ${mc}; see versions.json")
+    }
+    def dir = file("versions/build/${mc}")
+    dir.mkdirs()
+    include "mc${mc}"
+    project(":mc${mc}").projectDir = dir
+    project(":mc${mc}").buildFileName = '../../minecraft.gradle'
+}
+gradle.ext.versionTable = table
