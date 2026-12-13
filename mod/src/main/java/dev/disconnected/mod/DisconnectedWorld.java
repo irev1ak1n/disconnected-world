@@ -5,6 +5,7 @@ import dev.disconnected.core.IslandConfig;
 import dev.disconnected.core.IslandField;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerLevel;
@@ -23,11 +24,12 @@ public final class DisconnectedWorld implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("DisconnectedWorld");
 
     /** What the running world uses: a layout frozen per world plus reloadable gameplay switches. */
-    public record Settings(IslandConfig layout, long customSeed, boolean protection, int endRadius) {
+    public record Settings(IslandConfig layout, long customSeed, boolean protection, int endRadius,
+                           boolean spawnSafety, String fluidMode) {
     }
 
     private static final ConcurrentHashMap<String, IslandField> FIELDS = new ConcurrentHashMap<>();
-    private static volatile Settings settings = new Settings(IslandConfig.classic(), 0, true, 112);
+    private static volatile Settings settings = new Settings(IslandConfig.classic(), 0, true, 112, true, "natural");
 
     @Override
     public void onInitialize() {
@@ -39,6 +41,8 @@ public final class DisconnectedWorld implements ModInitializer {
             FIELDS.clear();
             settings = load(server.getWorldPath(LevelResource.ROOT));
         });
+        ServerLifecycleEvents.SERVER_STARTED.register(SpawnSafety::apply);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> SpawnSafety.onJoin(handler.getPlayer()));
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
                 Commands.register(dispatcher));
         LOGGER.info("Disconnected World loaded");
@@ -80,7 +84,7 @@ public final class DisconnectedWorld implements ModInitializer {
             } else {
                 Files.writeString(lock, layout.encode() + "|" + seed + "\n", StandardCharsets.UTF_8);
             }
-            return new Settings(layout, seed, loaded.protection(), loaded.endRadius());
+            return new Settings(layout, seed, loaded.protection(), loaded.endRadius(), loaded.spawnSafety(), loaded.fluidMode());
         } catch (IOException e) {
             throw new IllegalStateException("could not read Disconnected World settings", e);
         }

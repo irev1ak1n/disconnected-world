@@ -111,7 +111,9 @@ for chunk in chunks.values():
         be_total += 1
         pos = (be["x"], be["y"], be["z"])
         block = names.get(pos, "minecraft:air")
-        if block == "minecraft:air" or be["id"].split(":")[1] not in block.split(":")[1] and block.split(":")[1] not in be["id"]:
+        if be["id"] == "minecraft:brushable_block" and block.startswith("minecraft:suspicious_"):
+            pass
+        elif block == "minecraft:air" or be["id"].split(":")[1] not in block.split(":")[1] and block.split(":")[1] not in be["id"]:
             be_misplaced += 1
         if "LootTable" in be:
             be_loot += 1

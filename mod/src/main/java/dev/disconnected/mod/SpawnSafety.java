@@ -1,0 +1,165 @@
+package dev.disconnected.mod;
+
+import dev.disconnected.core.Island;
+import dev.disconnected.core.IslandField;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.LevelResource;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/** Picks the world spawn once, on a surface island with solid ground, headroom and nearby wood. */
+final class SpawnSafety {
+    private static final int SEARCH_RADIUS = 512;
+    private static final int MAX_ISLANDS = 60;
+
+    private SpawnSafety() {
+    }
+
+    static void apply(MinecraftServer server) {
+        if (!DisconnectedWorld.settings().spawnSafety()) {
+            return;
+        }
+        Path marker = server.getWorldPath(LevelResource.ROOT).resolve("disconnectedworld-spawn.txt");
+        if (Files.exists(marker)) {
+            return;
+        }
+        ServerLevel level = server.overworld();
+        BlockPos spawn = find(level);
+        if (spawn == null) {
+            DisconnectedWorld.LOGGER.warn("no safe spawn island found within {} blocks; keeping vanilla spawn",
+                    SEARCH_RADIUS);
+            return;
+        }
+        SpawnCompat.setSpawn(level, spawn);
+        // The random spread around spawn could land players in the void.
+        for (String rule : new String[]{"gamerule spawnRadius 0", "gamerule spawn_radius 0"}) {
+            server.getCommands().performPrefixedCommand(
+                    server.createCommandSourceStack().withSuppressedOutput(), rule);
+        }
+        try {
+            Files.writeString(marker, spawn.getX() + " " + spawn.getY() + " " + spawn.getZ() + "\n",
+                    StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            DisconnectedWorld.LOGGER.warn("could not record the spawn position", e);
+        }
+        DisconnectedWorld.LOGGER.info("world spawn set to {}", spawn);
+    }
+
+    // A new player who appears over the void is moved to the world spawn once; veterans are left alone.
+    static void onJoin(net.minecraft.server.level.ServerPlayer player) {
+        if (!DisconnectedWorld.settings().spawnSafety() || player.getTags().contains("dw_seen")) {
+            return;
+        }
+        player.addTag("dw_seen");
+        ServerLevel level = player.level() instanceof ServerLevel l ? l : null;
+        if (level == null) {
+            return;
+        }
+        BlockPos feet = player.blockPosition();
+        for (int i = 1; i <= 8; i++) {
+            if (!level.getBlockState(feet.below(i)).isAir()) {
+                return;
+            }
+        }
+        MinecraftServer server = level.getServer();
+        BlockPos spawn = server.getRespawnData().pos();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                "execute in minecraft:overworld run tp " + player.getStringUUID() + " " + spawn.getX() + " "
+                        + spawn.getY() + " " + spawn.getZ());
+    }
+
+    static BlockPos find(ServerLevel level) {
+        IslandField field = DisconnectedWorld.field(level, level.getMinY(), level.getMinY() + level.getHeight());
+        List<Island> islands = new ArrayList<>();
+        for (Island island : field.inArea(-SEARCH_RADIUS, -SEARCH_RADIUS, SEARCH_RADIUS, SEARCH_RADIUS)) {
+            if (Commands.category(island).equals("surface") && island.width() >= 10 && island.length() >= 10) {
+                islands.add(island);
+            }
+        }
+        islands.sort(Comparator.comparingDouble(i -> sq((i.minX() + i.maxX()) / 2.0)
+                + sq((i.minZ() + i.maxZ()) / 2.0)));
+        BlockPos fallback = null;
+        for (int n = 0; n < Math.min(MAX_ISLANDS, islands.size()); n++) {
+            Island island = islands.get(n);
+            BlockPos best = null;
+            for (int dx = -2; dx <= 2 && best == null; dx++) {
+                for (int dz = -2; dz <= 2 && best == null; dz++) {
+                    best = standable(level, field, island, (island.minX() + island.maxX()) / 2 + dx * 2,
+                            (island.minZ() + island.maxZ()) / 2 + dz * 2);
+                }
+            }
+            if (best == null) {
+                continue;
+            }
+            if (hasWood(level, island)) {
+                return best;
+            }
+            if (fallback == null) {
+                fallback = best;
+            }
+        }
+        return fallback;
+    }
+
+    private static double sq(double v) {
+        return v * v;
+    }
+
+    private static BlockPos standable(ServerLevel level, IslandField field, Island island, int x, int z) {
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        BlockPos ground = new BlockPos(x, top - 1, z);
+        if (field.islandAt(x, ground.getY(), z) != island) {
+            return null;
+        }
+        BlockState below = level.getBlockState(ground);
+        if (!below.isSolid() || !below.getFluidState().isEmpty() || below.is(BlockTags.LEAVES)
+                || below.is(Blocks.SAND) || below.is(Blocks.GRAVEL) || below.is(Blocks.RED_SAND)
+                || below.is(Blocks.MAGMA_BLOCK) || below.is(Blocks.CACTUS)) {
+            return null;
+        }
+        BlockPos feet = ground.above();
+        for (int i = 0; i < 2; i++) {
+            BlockState state = level.getBlockState(feet.above(i));
+            if (!state.getCollisionShape(level, feet.above(i)).isEmpty() || !state.getFluidState().isEmpty()) {
+                return null;
+            }
+        }
+        // No lava next to the landing spot.
+        for (BlockPos near : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, 1, 2))) {
+            if (level.getBlockState(near).is(Blocks.LAVA) || level.getBlockState(near).is(Blocks.FIRE)) {
+                return null;
+            }
+        }
+        return feet;
+    }
+
+    private static boolean hasWood(ServerLevel level, Island island) {
+        int checked = 0;
+        for (int x = island.minX(); x < island.maxX(); x += 2) {
+            for (int z = island.minZ(); z < island.maxZ(); z += 2) {
+                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                for (int y = top - 1; y >= Math.max(island.minY(), top - 12); y--) {
+                    if (level.getBlockState(new BlockPos(x, y, z)).is(BlockTags.LOGS)) {
+                        return true;
+                    }
+                }
+                if (++checked > 400) {
+                    return false;
+                }
+            }
+        }
+        return false;
+    }
+}

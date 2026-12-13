@@ -57,6 +57,7 @@ public final class ChunkProcessor {
 
         List<BoundingBox> keep = Protection.volumes(chunk, starts);
         boolean endArena = Protection.enabled();
+        boolean contained = DisconnectedWorld.settings().fluidMode().equals("contained");
         LevelChunkSection[] sections = chunk.getSections();
         int minSection = ChunkCompat.minSectionY(chunk);
         Map<BlockPos, CompoundTag> blockEntities = collectBlockEntities(level, proto);
@@ -92,6 +93,9 @@ public final class ChunkProcessor {
                                 result[y - minY] = source[from];
                             }
                         }
+                    }
+                    if (contained) {
+                        containFluids(source, result, mask, column, lx, lz, minY, height);
                     }
                     for (BoundingBox box : keep) {
                         int wx = (chunkX << 4) + lx;
@@ -176,6 +180,27 @@ public final class ChunkProcessor {
                     moved.putInt("z", pos.getZ());
                     proto.setBlockEntityNbt(moved);
                 }
+            }
+        }
+    }
+
+    // Fluid blocks that touch void would start flowing the moment the chunk goes live.
+    private static void containFluids(BlockState[] source, BlockState[] result, IslandField.ColumnRanges mask,
+                                      int column, int lx, int lz, int minY, int height) {
+        for (int i = 1; i < height; i++) {
+            if (result[i].getFluidState().isEmpty()) {
+                continue;
+            }
+            int y = minY + i;
+            boolean exposed = mask.find(column, y - 1) < 0;
+            for (int d = 0; d < 4 && !exposed; d++) {
+                int nx = lx + (d == 0 ? 1 : d == 1 ? -1 : 0);
+                int nz = lz + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                // Columns outside this chunk are not checked; the neighbour chunk handles its own side.
+                exposed = nx >= 0 && nx < 16 && nz >= 0 && nz < 16 && mask.find(nz << 4 | nx, y) < 0;
+            }
+            if (exposed) {
+                result[i] = AIR;
             }
         }
     }

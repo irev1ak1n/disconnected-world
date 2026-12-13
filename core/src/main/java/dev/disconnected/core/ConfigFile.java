@@ -17,6 +17,8 @@ public final class ConfigFile {
               "customSeed": 0,
               "progressionProtection": true,
               "endArenaRadius": 112,
+              "spawnSafety": true,
+              "fluidMode": "natural",
               "island": {
                 "_comment": "Only used when preset is custom. Layout changes need a new world.",
                 "minWidth": 8, "maxWidth": 32,
@@ -34,7 +36,7 @@ public final class ConfigFile {
             """;
 
     public record Loaded(IslandConfig layout, String preset, long customSeed, boolean protection, int endRadius,
-                         List<String> errors) {
+                         boolean spawnSafety, String fluidMode, List<String> errors) {
         public boolean ok() {
             return errors.isEmpty();
         }
@@ -50,12 +52,19 @@ public final class ConfigFile {
         long seed = 0;
         boolean protection = true;
         int radius = 112;
+        boolean spawn = true;
+        String fluid = "natural";
         try {
             JsonObject root = JsonParser.parseString(text).getAsJsonObject();
             preset = str(root, "preset", preset);
             seed = root.has("customSeed") ? root.get("customSeed").getAsLong() : 0;
             protection = !root.has("progressionProtection") || root.get("progressionProtection").getAsBoolean();
             radius = root.has("endArenaRadius") ? root.get("endArenaRadius").getAsInt() : radius;
+            spawn = !root.has("spawnSafety") || root.get("spawnSafety").getAsBoolean();
+            fluid = str(root, "fluidMode", fluid);
+            if (!fluid.equals("natural") && !fluid.equals("contained")) {
+                errors.add("fluidMode must be natural or contained");
+            }
             if (radius < 0 || radius > 1000) {
                 errors.add("endArenaRadius must be between 0 and 1000");
             }
@@ -73,7 +82,7 @@ public final class ConfigFile {
         } catch (RuntimeException e) {
             errors.add("could not read config: " + e.getMessage());
         }
-        return new Loaded(layout, preset, seed, protection, radius, errors);
+        return new Loaded(layout, preset, seed, protection, radius, spawn, fluid, errors);
     }
 
     private static String str(JsonObject o, String key, String fallback) {

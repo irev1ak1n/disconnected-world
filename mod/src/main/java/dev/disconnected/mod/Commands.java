@@ -127,7 +127,7 @@ final class Commands {
             }
             DisconnectedWorld.Settings old = DisconnectedWorld.settings();
             DisconnectedWorld.apply(new DisconnectedWorld.Settings(old.layout(), old.customSeed(),
-                    loaded.protection(), loaded.endRadius()));
+                    loaded.protection(), loaded.endRadius(), loaded.spawnSafety(), loaded.fluidMode()));
             return reply(source, "Reloaded protection settings. Layout changes need a new world.");
         } catch (IOException e) {
             return reply(source, "Could not read the config file: " + e.getMessage());
