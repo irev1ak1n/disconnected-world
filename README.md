@@ -58,7 +58,10 @@ Rebuilt JARs are in `dist/` (git-ignored; SHA-256 in `dist/SHA256SUMS`).
 Timing, 144 forceloaded chunks, seed -77, three rounds each: vanilla 19-23 s wall and 101-113 s CPU; mod with spawn
 search off 28-38 s wall and 110-144 s CPU. The mod's own chunk pass averages about 4 ms per chunk, so most of the
 extra cost is light and neighbour work on the sparse geometry. Wall time on this shared machine varies by 20 percent
-between rounds. The `controlled` fluid mode is the default; `perf.py` compares all modes when memory allows.
+between rounds. Fluid modes, seed -77, 256 chunks, one run on a heavily loaded machine (other programs were using most of the
+memory, so absolute times are inflated): average tick vanilla 4.1 ms, natural 8.9 ms, contained 5.5 ms, controlled
+5.6 ms (125979 fluid ticks deferred by the budget). Generation 33 s vanilla, 54-60 s with the mod. `controlled` is the
+default because it keeps the natural edge flow while cutting the tick cost by about 37 percent against natural.
 
 ## Known limitations
 
