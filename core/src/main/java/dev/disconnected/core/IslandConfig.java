@@ -21,6 +21,24 @@ public record IslandConfig(
         return new IslandConfig(8, 32, 8, 32, 8, 40, 4, 16, 6, 24, 2, 5, -12, 12, 128, 1.0, Shape.NATURAL);
     }
 
+    public String encode() {
+        return String.join(",", String.valueOf(minWidth), String.valueOf(maxWidth), String.valueOf(minLength),
+                String.valueOf(maxLength), String.valueOf(minThickness), String.valueOf(maxThickness),
+                String.valueOf(minHGap), String.valueOf(maxHGap), String.valueOf(minVGap), String.valueOf(maxVGap),
+                String.valueOf(minCount), String.valueOf(maxCount), String.valueOf(minOffset),
+                String.valueOf(maxOffset), String.valueOf(regionHeight), String.valueOf(density), shape.name());
+    }
+
+    public static IslandConfig decode(String text) {
+        String[] p = text.trim().split(",");
+        int[] v = new int[15];
+        for (int i = 0; i < 15; i++) {
+            v[i] = Integer.parseInt(p[i]);
+        }
+        return new IslandConfig(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12],
+                v[13], v[14], Double.parseDouble(p[15]), Shape.valueOf(p[16]));
+    }
+
     /** Returns the first problem found, or null. */
     public String validate() {
         if (minWidth < 1 || minLength < 1 || minThickness < 1) {

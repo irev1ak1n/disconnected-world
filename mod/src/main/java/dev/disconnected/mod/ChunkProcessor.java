@@ -35,6 +35,10 @@ import java.util.List;
 public final class ChunkProcessor {
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
+    static final java.util.concurrent.atomic.AtomicLong CHUNKS = new java.util.concurrent.atomic.AtomicLong();
+    static final java.util.concurrent.atomic.AtomicLong NANOS = new java.util.concurrent.atomic.AtomicLong();
+    static final java.util.concurrent.atomic.AtomicLong SLOWEST = new java.util.concurrent.atomic.AtomicLong();
+
     private ChunkProcessor() {
     }
 
@@ -43,6 +47,7 @@ public final class ChunkProcessor {
                 || Pipeline.isPastGeneration(chunk)) {
             return;
         }
+        long started = System.nanoTime();
         int minY = ChunkCompat.minY(chunk);
         int height = chunk.getHeight();
         IslandField field = DisconnectedWorld.field(level, minY, minY + height);
@@ -51,7 +56,7 @@ public final class ChunkProcessor {
         IslandField.ColumnRanges mask = field.columns(chunkX, chunkZ);
 
         List<BoundingBox> keep = Protection.volumes(chunk, starts);
-        boolean endArena = Protection.ENABLED;
+        boolean endArena = Protection.enabled();
         LevelChunkSection[] sections = chunk.getSections();
         int minSection = ChunkCompat.minSectionY(chunk);
         Map<BlockPos, CompoundTag> blockEntities = collectBlockEntities(level, proto);
@@ -117,6 +122,10 @@ public final class ChunkProcessor {
             ChunkCompat.markUnsaved(chunk);
         }
         dropVanishedStructures(chunk, field);
+        long elapsed = System.nanoTime() - started;
+        CHUNKS.incrementAndGet();
+        NANOS.addAndGet(elapsed);
+        SLOWEST.accumulateAndGet(elapsed, Math::max);
     }
 
     private static Map<BlockPos, CompoundTag> collectBlockEntities(ServerLevel level, ProtoChunk proto) {
@@ -191,7 +200,7 @@ public final class ChunkProcessor {
         for (Map.Entry<Structure, StructureStart> entry : starts.entrySet()) {
             boolean alive = !entry.getValue().isValid();
             for (StructurePiece piece : entry.getValue().getPieces()) {
-                if (Protection.ENABLED && Protection.isCritical(piece)) {
+                if (Protection.enabled() && Protection.isCritical(piece)) {
                     alive = true;
                     break;
                 }

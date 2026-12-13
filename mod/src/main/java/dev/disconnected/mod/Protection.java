@@ -16,9 +16,6 @@ import java.util.Map;
 
 /** Volumes that keep their original blocks in place so the game stays completable. */
 public final class Protection {
-    // Switch for administrators until the config file exists.
-    static final boolean ENABLED = !"false".equals(System.getProperty("disconnectedworld.protection"));
-    static final int END_ARENA_RADIUS = 112;
 
     /** Looks up a chunk that has at least reached structure starts, or null when it is not available. */
     public interface StartChunks {
@@ -26,6 +23,10 @@ public final class Protection {
     }
 
     private Protection() {
+    }
+
+    static boolean enabled() {
+        return DisconnectedWorld.settings().protection();
     }
 
     static boolean isCritical(StructurePiece piece) {
@@ -36,13 +37,13 @@ public final class Protection {
 
     static boolean insideEndArena(ServerLevel level, int x, int z) {
         return level.dimension().identifier().toString().equals("minecraft:the_end")
-                && (long) x * x + (long) z * z <= (long) END_ARENA_RADIUS * END_ARENA_RADIUS;
+                && (long) x * x + (long) z * z <= (long) DisconnectedWorld.settings().endRadius() * DisconnectedWorld.settings().endRadius();
     }
 
     /** Bounding boxes of critical pieces from every structure that reaches this chunk. */
     static List<BoundingBox> volumes(ChunkAccess chunk, StartChunks starts) {
         List<BoundingBox> out = new ArrayList<>();
-        if (!ENABLED) {
+        if (!enabled()) {
             return out;
         }
         for (Map.Entry<Structure, LongSet> entry : chunk.getAllReferences().entrySet()) {
