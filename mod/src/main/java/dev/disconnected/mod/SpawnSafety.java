@@ -59,7 +59,7 @@ final class SpawnSafety {
 
     // A new player who appears over the void is moved to the world spawn once; veterans are left alone.
     static void onJoin(net.minecraft.server.level.ServerPlayer player) {
-        if (!DisconnectedWorld.settings().spawnSafety() || player.getTags().contains("dw_seen")) {
+        if (!DisconnectedWorld.settings().spawnSafety() || TagCompat.seen(player)) {
             return;
         }
         player.addTag("dw_seen");

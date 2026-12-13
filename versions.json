@@ -1,4 +1,4 @@
 {
-  "1.21.11": {"java": 21, "fabricApi": "0.141.7+1.21.11", "layers": ["names-identifier", "spawn-default", "chunk-modern", "pos-field", "pipeline-pyramid"]},
-  "26.3": {"java": 25, "fabricApi": "0.169.0+26.3", "layers": ["names-identifier", "spawn-default", "chunk-modern", "pos-record", "pipeline-pyramid"]}
+  "1.21.11": {"java": 21, "fabricApi": "0.141.7+1.21.11", "layers": ["names-identifier", "spawn-default", "tags-get", "chunk-modern", "pos-field", "pipeline-pyramid"]},
+  "26.3": {"java": 25, "fabricApi": "0.169.0+26.3", "layers": ["names-identifier", "spawn-default", "tags-entity", "chunk-modern", "pos-record", "pipeline-pyramid"]}
 }
