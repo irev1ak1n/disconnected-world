@@ -24,7 +24,9 @@ public abstract class ChunkStatusTasksMixin {
                                                    CallbackInfoReturnable<CompletableFuture<ChunkAccess>> info) {
         // The loading pyramid runs this same task for saved chunks.
         if (step == ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.INITIALIZE_LIGHT)) {
-            ChunkProcessor.process(context.level(), chunk);
+            ChunkProcessor.process(context.level(), chunk, (x, z) -> cache.contains(x, z)
+                    ? cache.get(x, z).getChunkIfPresentUnchecked(ChunkStatus.STRUCTURE_STARTS)
+                    : null);
         }
     }
 }

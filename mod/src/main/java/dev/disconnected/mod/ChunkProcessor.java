@@ -15,6 +15,7 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -37,7 +38,7 @@ public final class ChunkProcessor {
     private ChunkProcessor() {
     }
 
-    public static void process(ServerLevel level, ChunkAccess chunk) {
+    public static void process(ServerLevel level, ChunkAccess chunk, Protection.StartChunks starts) {
         if (!(chunk instanceof ProtoChunk proto) || chunk instanceof ImposterProtoChunk
                 || Pipeline.isPastGeneration(chunk)) {
             return;
@@ -49,6 +50,8 @@ public final class ChunkProcessor {
         int chunkZ = PosCompat.z(chunk.getPos());
         IslandField.ColumnRanges mask = field.columns(chunkX, chunkZ);
 
+        List<BoundingBox> keep = Protection.volumes(chunk, starts);
+        boolean endArena = Protection.ENABLED;
         LevelChunkSection[] sections = chunk.getSections();
         int minSection = ChunkCompat.minSectionY(chunk);
         Map<BlockPos, CompoundTag> blockEntities = collectBlockEntities(level, proto);
@@ -62,6 +65,9 @@ public final class ChunkProcessor {
             for (int lz = 0; lz < 16; lz++) {
                 for (int lx = 0; lx < 16; lx++) {
                     int column = lz << 4 | lx;
+                    if (endArena && Protection.insideEndArena(level, (chunkX << 4) + lx, (chunkZ << 4) + lz)) {
+                        continue;
+                    }
                     boolean any = false;
                     for (int i = 0; i < height; i++) {
                         int y = minY + i;
@@ -82,6 +88,15 @@ public final class ChunkProcessor {
                             }
                         }
                     }
+                    for (BoundingBox box : keep) {
+                        int wx = (chunkX << 4) + lx;
+                        int wz = (chunkZ << 4) + lz;
+                        if (wx >= box.minX() && wx <= box.maxX() && wz >= box.minZ() && wz <= box.maxZ()) {
+                            for (int y = Math.max(box.minY(), minY); y <= Math.min(box.maxY(), minY + height - 1); y++) {
+                                result[y - minY] = source[y - minY];
+                            }
+                        }
+                    }
                     for (int i = 0; i < height; i++) {
                         if (result[i] != source[i]) {
                             int y = minY + i;
@@ -95,7 +110,7 @@ public final class ChunkProcessor {
             for (LevelChunkSection section : sections) {
                 section.release();
             }
-            moveBlockEntities(proto, blockEntities, mask, sections, minSection);
+            moveBlockEntities(proto, blockEntities, mask, sections, minSection, keep);
             Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.MOTION_BLOCKING,
                     Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Heightmap.Types.OCEAN_FLOOR,
                     Heightmap.Types.WORLD_SURFACE));
@@ -121,14 +136,15 @@ public final class ChunkProcessor {
     // Block entities travel with their blocks: data is rewritten to the destination position.
     private static void moveBlockEntities(ProtoChunk proto, Map<BlockPos, CompoundTag> sources,
                                           IslandField.ColumnRanges mask, LevelChunkSection[] sections,
-                                          int minSection) {
+                                          int minSection, List<BoundingBox> keep) {
         for (BlockPos pos : sources.keySet()) {
             int column = (pos.getZ() & 15) << 4 | (pos.getX() & 15);
             int range = mask.find(column, pos.getY());
             BlockState now = sections[(pos.getY() >> 4) - minSection]
                     .getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
             // Only an unlifted block that is still a block-entity block keeps its entity in place.
-            if (range < 0 || mask.lift(column, range) != 0 || !now.hasBlockEntity()) {
+            if (!inside(keep, pos.getX(), pos.getY(), pos.getZ())
+                    && (range < 0 || mask.lift(column, range) != 0 || !now.hasBlockEntity())) {
                 proto.removeBlockEntity(pos);
             }
         }
@@ -138,7 +154,8 @@ public final class ChunkProcessor {
             for (int r = 0; r < mask.count(column); r++) {
                 int lift = mask.lift(column, r);
                 int y = pos.getY() + lift;
-                if (lift == 0 || y < mask.lo(column, r) || y >= mask.hi(column, r)) {
+                if (lift == 0 || y < mask.lo(column, r) || y >= mask.hi(column, r)
+                        || inside(keep, pos.getX(), y, pos.getZ())) {
                     continue;
                 }
                 BlockState state = sections[(y >> 4) - minSection].getBlockState(pos.getX() & 15, y & 15,
@@ -154,6 +171,15 @@ public final class ChunkProcessor {
         }
     }
 
+    private static boolean inside(List<BoundingBox> boxes, int x, int y, int z) {
+        for (BoundingBox box : boxes) {
+            if (box.isInside(x, y, z)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // A start with no piece over surviving terrain would only mislead /locate and Eyes of Ender.
     private static void dropVanishedStructures(ChunkAccess chunk, IslandField field) {
         Map<Structure, StructureStart> starts = chunk.getAllStarts();
@@ -165,6 +191,10 @@ public final class ChunkProcessor {
         for (Map.Entry<Structure, StructureStart> entry : starts.entrySet()) {
             boolean alive = !entry.getValue().isValid();
             for (StructurePiece piece : entry.getValue().getPieces()) {
+                if (Protection.ENABLED && Protection.isCritical(piece)) {
+                    alive = true;
+                    break;
+                }
                 var box = piece.getBoundingBox();
                 if (field.survives(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                     alive = true;
