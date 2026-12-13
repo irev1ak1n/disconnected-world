@@ -39,8 +39,8 @@ Real-server checks (set `ACCEPT_MINECRAFT_EULA=true`, `DW_MEMORY=1500M`; they ru
   vertical gap 6; widths 8-32 and thicknesses 8-40 all appear.
 - 26.3, seed 8675309: same checks pass.
 - Stronghold: all 12 portal frames present and `/locate` works (both versions).
-- Spawn: safe spawn on a surface island for 6 seeds on 1.21.11.
-- Nether islands match the layout; bridge blocks and chest contents survive a restart (1.21.11).
+- Spawn: safe spawn on a surface island for 6 seeds on 1.21.11 and 3 seeds on 26.3.
+- Nether islands match the layout; bridge blocks and chest contents survive a restart (both versions).
 - Timing, 256 forceloaded chunks on an ocean-heavy seed: vanilla 30 s, mod 54 s; mod pass averages 3.8 ms per chunk;
   average tick 1.8 ms vanilla, 5.2 ms natural fluids, 2.7 ms contained fluids (single run each).
 
@@ -54,4 +54,3 @@ Real-server checks (set `ACCEPT_MINECRAFT_EULA=true`, `DW_MEMORY=1500M`; they ru
 - Fluids at island edges flow into the gaps; there is no per-tick budget (the `controlled` mode is not implemented).
 - Not tested yet: a real game client, multiplayer with several players, Eyes of Ender chain to the End portal,
   the dragon fight, long-distance exploration, benchmarks beyond the single run above.
-- Server-side Nether and End checks on 26.3 are limited to what is listed above.
