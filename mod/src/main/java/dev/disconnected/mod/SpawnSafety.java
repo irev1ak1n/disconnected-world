@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
@@ -90,6 +89,7 @@ final class SpawnSafety {
         }
         islands.sort(Comparator.comparingDouble(i -> sq((i.minX() + i.maxX()) / 2.0)
                 + sq((i.minZ() + i.maxZ()) / 2.0)));
+        DisconnectedWorld.LOGGER.info("spawn search: {} candidate surface islands", islands.size());
         BlockPos fallback = null;
         for (int n = 0; n < Math.min(MAX_ISLANDS, islands.size()); n++) {
             Island island = islands.get(n);
@@ -113,20 +113,43 @@ final class SpawnSafety {
         return fallback;
     }
 
+    private static int rejected;
+
+    private static void reject(String message, Object... args) {
+        if (rejected++ < 12) {
+            DisconnectedWorld.LOGGER.info(message, args);
+        }
+    }
+
     private static double sq(double v) {
         return v * v;
     }
 
     private static BlockPos standable(ServerLevel level, IslandField field, Island island, int x, int z) {
-        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        BlockPos ground = new BlockPos(x, top - 1, z);
-        if (field.islandAt(x, ground.getY(), z) != island) {
+        // Level.getHeight reports the minimum for chunks that are not loaded, so load it first.
+        level.getChunk(x >> 4, z >> 4);
+        int bottom = field.columnBottom(island, x, z);
+        if (bottom < 0) {
+            return null;
+        }
+        // The column heightmap belongs to the topmost island, so look for this island's own ground.
+        BlockPos ground = null;
+        for (int y = island.maxY() - 1; y >= bottom; y--) {
+            BlockPos pos = new BlockPos(x, y, z);
+            BlockState state = level.getBlockState(pos);
+            if (!state.getCollisionShape(level, pos).isEmpty() || !state.getFluidState().isEmpty()) {
+                ground = pos;
+                break;
+            }
+        }
+        if (ground == null) {
             return null;
         }
         BlockState below = level.getBlockState(ground);
         if (!below.isSolid() || !below.getFluidState().isEmpty() || below.is(BlockTags.LEAVES)
                 || below.is(Blocks.SAND) || below.is(Blocks.GRAVEL) || below.is(Blocks.RED_SAND)
                 || below.is(Blocks.MAGMA_BLOCK) || below.is(Blocks.CACTUS)) {
+            reject("spawn reject {} {} {}: ground {}", x, ground.getY(), z, below);
             return null;
         }
         BlockPos feet = ground.above();
@@ -146,17 +169,13 @@ final class SpawnSafety {
     }
 
     private static boolean hasWood(ServerLevel level, Island island) {
-        int checked = 0;
         for (int x = island.minX(); x < island.maxX(); x += 2) {
             for (int z = island.minZ(); z < island.maxZ(); z += 2) {
-                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-                for (int y = top - 1; y >= Math.max(island.minY(), top - 12); y--) {
+                level.getChunk(x >> 4, z >> 4);
+                for (int y = island.maxY() - 1; y >= Math.max(island.minY(), island.maxY() - 24); y--) {
                     if (level.getBlockState(new BlockPos(x, y, z)).is(BlockTags.LOGS)) {
                         return true;
                     }
-                }
-                if (++checked > 400) {
-                    return false;
                 }
             }
         }

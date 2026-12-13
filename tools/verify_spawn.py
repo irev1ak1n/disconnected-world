@@ -9,10 +9,14 @@ from mcserver import Server
 VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.21.11"
 SEEDS = sys.argv[2].split(",") if len(sys.argv) > 2 else ["8675309", "1", "-77", "424242"]
 results = []
-for seed in SEEDS:
-    server = Server(f"verify-{VERSION}-spawn-{seed}", VERSION, port=25614, properties={"level-seed": seed}).setup()
+for index, seed in enumerate(SEEDS):
+    server = Server(f"verify-{VERSION}-spawn-{seed}", VERSION, port=25620 + index, properties={"level-seed": seed}).setup()
     try:
         server.start()
+        try:
+            server.wait_for(r"world spawn set|no safe spawn", 180)
+        except TimeoutError:
+            pass
         marker = server.dir / "world" / "disconnectedworld-spawn.txt"
         if not marker.exists():
             results.append((seed, "no spawn marker"))
