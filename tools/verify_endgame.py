@@ -66,7 +66,8 @@ try:
     alice = Bot("Alice", server, timeout=180)
     time.sleep(5)
     server.command("gamemode survival Alice")
-    server.command(f"tp Alice {cx} {fy + 1} {cz}")
+    server.command("effect give Alice minecraft:fire_resistance 999 0 true")
+    server.command(f"tp Alice {cx + 3} {fy + 1} {cz}")
     server.command("give Alice minecraft:ender_eye 12")
     for _ in range(10):
         time.sleep(3)
