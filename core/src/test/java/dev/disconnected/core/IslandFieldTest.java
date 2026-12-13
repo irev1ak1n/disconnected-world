@@ -146,4 +146,44 @@ class IslandFieldTest {
         }
         assertTrue(high > 100 && lifted > 100);
     }
+
+    @Test
+    void netherAndEndBorrowTerrainInsideTheirSourceRanges() {
+        IslandField nether = new IslandField(cfg, 3, "minecraft:the_nether", 0, 256);
+        IslandField end = new IslandField(cfg, 3, "minecraft:the_end", 0, 256);
+        int lifted = 0;
+        for (Island i : nether.inArea(-400, -400, 400, 400)) {
+            assertTrue(i.minY() - i.lift() >= 0 && i.maxY() - i.lift() <= 128, i.toString());
+            if (i.minY() >= 128) {
+                assertTrue(i.lift() > 0);
+                lifted++;
+            }
+        }
+        assertTrue(lifted > 50);
+        for (Island i : end.inArea(-400, -400, 400, 400)) {
+            assertTrue(i.minY() - i.lift() >= 0 && i.maxY() - i.lift() <= 80 + 40, i.toString());
+        }
+    }
+
+    @Test
+    void hostLiftMatchesAnIslandThatContainsTheSourceHeight() {
+        IslandField f = field(21);
+        int hits = 0;
+        for (int x = -200; x < 200; x += 7) {
+            for (int z = -200; z < 200; z += 7) {
+                Integer lift = f.hostLift(x, 64, z);
+                if (lift != null) {
+                    hits++;
+                    Island host = null;
+                    for (Island i : f.inArea(x, z, x, z)) {
+                        if (i.lift() == lift && i.minY() - lift <= 64 && 64 < i.maxY() - lift) {
+                            host = i;
+                        }
+                    }
+                    assertNotNull(host);
+                }
+            }
+        }
+        assertTrue(hits > 100);
+    }
 }

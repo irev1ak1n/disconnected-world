@@ -21,7 +21,7 @@ public final class IslandField {
     private final long seed;
     private final int minY;
     private final int maxY;
-    private final boolean lifting;
+    private final String dimension;
     private final ConcurrentHashMap<Long, Island[]> cache = new ConcurrentHashMap<>();
 
     public IslandField(IslandConfig cfg, long worldSeed, String dimension, int minY, int maxY) {
@@ -33,8 +33,7 @@ public final class IslandField {
         this.seed = Hashing.combine(Hashing.combine(worldSeed, stringHash(dimension)), IslandConfig.ALGORITHM_VERSION);
         this.minY = minY;
         this.maxY = maxY;
-        // Only the Overworld has terrain whose height range makes lifting meaningful.
-        this.lifting = dimension.equals("minecraft:overworld");
+        this.dimension = dimension;
     }
 
     private static long stringHash(String s) {
@@ -129,27 +128,62 @@ public final class IslandField {
     }
 
     /**
-     * Picks which original terrain fills an island. Slots that sit inside the vanilla ground stay in
-     * place; higher slots borrow a band of surface, underground or deep terrain so every elevation
-     * can hold real terrain. Returns destination minus source Y.
+     * Picks which original terrain fills an island. Slots inside the dimension's natural terrain stay in
+     * place; higher slots borrow a band of original terrain so every elevation can hold real terrain.
+     * Returns destination minus source Y.
      */
     private int liftFor(long ih, int bottom, int thickness) {
-        if (!lifting || bottom + thickness <= 56) {
-            return 0;
-        }
         long h = Hashing.combine(ih, 77);
         double kind = Hashing.unit(h);
         int src;
-        if (kind < 0.5) {
-            int anchor = Hashing.range(Hashing.combine(h, 1), 60, 76);
-            src = anchor - Math.round(thickness * 0.6f);
-        } else if (kind < 0.8) {
-            src = Hashing.range(Hashing.combine(h, 2), 0, Math.max(0, 56 - thickness));
-        } else {
-            src = Hashing.range(Hashing.combine(h, 3), minY, Math.max(minY, -8 - thickness));
+        switch (dimension) {
+            case "minecraft:overworld" -> {
+                if (bottom + thickness <= 56) {
+                    return 0;
+                }
+                if (kind < 0.5) {
+                    int anchor = Hashing.range(Hashing.combine(h, 1), 60, 76);
+                    src = anchor - Math.round(thickness * 0.6f);
+                } else if (kind < 0.8) {
+                    src = Hashing.range(Hashing.combine(h, 2), 0, Math.max(0, 56 - thickness));
+                } else {
+                    src = Hashing.range(Hashing.combine(h, 3), minY, Math.max(minY, -8 - thickness));
+                }
+            }
+            case "minecraft:the_nether" -> {
+                // Terrain lives between the bedrock layers at y 0..127.
+                if (bottom + thickness <= 128) {
+                    return 0;
+                }
+                src = Hashing.range(Hashing.combine(h, 4), 4, Math.max(4, 124 - thickness));
+            }
+            case "minecraft:the_end" -> {
+                if (bottom + thickness <= 80) {
+                    return 0;
+                }
+                src = Hashing.range(Hashing.combine(h, 5), 0, Math.max(0, 72 - thickness));
+            }
+            default -> {
+                return 0;
+            }
         }
         src = Math.max(minY, Math.min(src, maxY - thickness));
         return bottom - src;
+    }
+
+    /**
+     * Lift of the lowest island over column (x, z) whose source band contains the original height y,
+     * or null when no island can host it. Structures move by this amount so their pieces stay aligned.
+     */
+    public Integer hostLift(int x, int y, int z) {
+        Island best = null;
+        for (Island island : inArea(x, z, x, z)) {
+            if (island.minY() - island.lift() <= y && y < island.maxY() - island.lift()
+                    && (best == null || island.minY() < best.minY())) {
+                best = island;
+            }
+        }
+        return best == null ? null : best.lift();
     }
 
     /** Islands whose columns touch the given block rectangle (inclusive). */

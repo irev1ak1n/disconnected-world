@@ -39,33 +39,4 @@ public final class Protection {
         return level.dimension().identifier().toString().equals("minecraft:the_end")
                 && (long) x * x + (long) z * z <= (long) DisconnectedWorld.settings().endRadius() * DisconnectedWorld.settings().endRadius();
     }
-
-    /** Bounding boxes of critical pieces from every structure that reaches this chunk. */
-    static List<BoundingBox> volumes(ChunkAccess chunk, StartChunks starts) {
-        List<BoundingBox> out = new ArrayList<>();
-        if (!enabled()) {
-            return out;
-        }
-        for (Map.Entry<Structure, LongSet> entry : chunk.getAllReferences().entrySet()) {
-            for (long packed : entry.getValue()) {
-                int sx = ChunkPos.getX(packed);
-                int sz = ChunkPos.getZ(packed);
-                ChunkAccess source = sx == PosCompat.x(chunk.getPos()) && sz == PosCompat.z(chunk.getPos())
-                        ? chunk : starts.get(sx, sz);
-                if (source == null) {
-                    continue;
-                }
-                StructureStart start = source.getStartForStructure(entry.getKey());
-                if (start == null) {
-                    continue;
-                }
-                for (StructurePiece piece : start.getPieces()) {
-                    if (isCritical(piece)) {
-                        out.add(piece.getBoundingBox());
-                    }
-                }
-            }
-        }
-        return out;
-    }
 }

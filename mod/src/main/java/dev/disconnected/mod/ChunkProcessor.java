@@ -4,9 +4,13 @@ import dev.disconnected.core.IslandField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ImposterProtoChunk;
@@ -14,36 +18,36 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
-
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Runs after the chunk and its neighbours have finished features and before lighting.
- * The finished vanilla column is rebuilt from the island mask: every kept block is copied from its
- * source height (destination minus lift) and everything else becomes air, so later stages cannot
- * refill the gaps. The mask is a pure function of position, so neighbouring chunks always agree.
+ * For every column it builds a map from destination height to source height out of the island mask and the
+ * relocated structure pieces, then rebuilds blocks, block entities, entities and biomes from it. The map is a
+ * pure function of position and structure starts, so neighbouring chunks always agree.
  */
 public final class ChunkProcessor {
-    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    static final AtomicLong CHUNKS = new AtomicLong();
+    static final AtomicLong NANOS = new AtomicLong();
+    static final AtomicLong SLOWEST = new AtomicLong();
 
-    static final java.util.concurrent.atomic.AtomicLong CHUNKS = new java.util.concurrent.atomic.AtomicLong();
-    static final java.util.concurrent.atomic.AtomicLong NANOS = new java.util.concurrent.atomic.AtomicLong();
-    static final java.util.concurrent.atomic.AtomicLong SLOWEST = new java.util.concurrent.atomic.AtomicLong();
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    private static final boolean DISABLED = Boolean.getBoolean("disconnectedworld.noprocess");
 
     private ChunkProcessor() {
     }
 
     public static void process(ServerLevel level, ChunkAccess chunk, Protection.StartChunks starts) {
-        if (!(chunk instanceof ProtoChunk proto) || chunk instanceof ImposterProtoChunk
+        if (DISABLED || !(chunk instanceof ProtoChunk proto) || chunk instanceof ImposterProtoChunk
                 || Pipeline.isPastGeneration(chunk)) {
             return;
         }
@@ -54,13 +58,16 @@ public final class ChunkProcessor {
         int chunkX = PosCompat.x(chunk.getPos());
         int chunkZ = PosCompat.z(chunk.getPos());
         IslandField.ColumnRanges mask = field.columns(chunkX, chunkZ);
+        List<StructureMoves.Moved> moves = StructureMoves.collect(level, chunk, starts, field);
+        boolean arenaProtected = Protection.enabled();
+        String fluidMode = DisconnectedWorld.settings().fluidMode();
 
-        List<BoundingBox> keep = Protection.volumes(chunk, starts);
-        boolean endArena = Protection.enabled();
-        boolean contained = DisconnectedWorld.settings().fluidMode().equals("contained");
         LevelChunkSection[] sections = chunk.getSections();
         int minSection = ChunkCompat.minSectionY(chunk);
         Map<BlockPos, CompoundTag> blockEntities = collectBlockEntities(level, proto);
+        int[] from = new int[256 * height];
+        java.util.Arrays.fill(from, -1);
+        boolean[] touched = new boolean[256];
 
         for (LevelChunkSection section : sections) {
             section.acquire();
@@ -71,40 +78,42 @@ public final class ChunkProcessor {
             for (int lz = 0; lz < 16; lz++) {
                 for (int lx = 0; lx < 16; lx++) {
                     int column = lz << 4 | lx;
-                    if (endArena && Protection.insideEndArena(level, (chunkX << 4) + lx, (chunkZ << 4) + lz)) {
-                        continue;
-                    }
+                    int base = column * height;
+                    int wx = (chunkX << 4) + lx;
+                    int wz = (chunkZ << 4) + lz;
                     boolean any = false;
                     for (int i = 0; i < height; i++) {
                         int y = minY + i;
                         BlockState state = sections[(y >> 4) - minSection].getBlockState(lx, y & 15, lz);
                         source[i] = state;
                         any |= !state.isAir();
-                        result[i] = AIR;
                     }
                     if (!any) {
+                        continue;
+                    }
+                    touched[column] = true;
+                    if (arenaProtected && Protection.insideEndArena(level, wx, wz)) {
+                        for (int i = 0; i < height; i++) {
+                            from[base + i] = i;
+                        }
                         continue;
                     }
                     for (int r = 0; r < mask.count(column); r++) {
                         int lift = mask.lift(column, r);
                         for (int y = mask.lo(column, r); y < mask.hi(column, r); y++) {
-                            int from = y - lift - minY;
-                            if (from >= 0 && from < height && y >= minY && y - minY < height) {
-                                result[y - minY] = source[from];
+                            int s = y - lift - minY;
+                            if (y >= minY && y - minY < height && s >= 0 && s < height) {
+                                from[base + y - minY] = s;
                             }
                         }
                     }
-                    if (contained) {
-                        containFluids(source, result, mask, column, lx, lz, minY, height);
+                    applyMoves(moves, mask, column, wx, wz, minY, height, from, base);
+                    for (int i = 0; i < height; i++) {
+                        result[i] = from[base + i] >= 0 ? source[from[base + i]] : AIR;
                     }
-                    for (BoundingBox box : keep) {
-                        int wx = (chunkX << 4) + lx;
-                        int wz = (chunkZ << 4) + lz;
-                        if (wx >= box.minX() && wx <= box.maxX() && wz >= box.minZ() && wz <= box.maxZ()) {
-                            for (int y = Math.max(box.minY(), minY); y <= Math.min(box.maxY(), minY + height - 1); y++) {
-                                result[y - minY] = source[y - minY];
-                            }
-                        }
+                    stabilize(result, height);
+                    if (fluidMode.equals("contained")) {
+                        containFluids(result, from, base, mask, column, lx, lz, minY, height);
                     }
                     for (int i = 0; i < height; i++) {
                         if (result[i] != source[i]) {
@@ -114,22 +123,95 @@ public final class ChunkProcessor {
                     }
                 }
             }
-            shiftBiomes(sections, mask, minY, height, minSection);
+            shiftBiomes(sections, from, touched, minY, height, minSection);
         } finally {
             for (LevelChunkSection section : sections) {
                 section.release();
             }
-            moveBlockEntities(proto, blockEntities, mask, sections, minSection, keep);
+            moveBlockEntities(proto, blockEntities, from, sections, minY, height, minSection);
+            moveEntities(proto, from, touched, minY, height);
             Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.MOTION_BLOCKING,
                     Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Heightmap.Types.OCEAN_FLOOR,
                     Heightmap.Types.WORLD_SURFACE));
             ChunkCompat.markUnsaved(chunk);
         }
-        dropVanishedStructures(chunk, field);
+        dropVanishedStructures(level, chunk, field);
         long elapsed = System.nanoTime() - started;
         CHUNKS.incrementAndGet();
         NANOS.addAndGet(elapsed);
         SLOWEST.accumulateAndGet(elapsed, Math::max);
+    }
+
+    // Cuts every moved piece out of the island copies first, then places the pieces at their destination.
+    private static void applyMoves(List<StructureMoves.Moved> moves, IslandField.ColumnRanges mask, int column,
+                                   int wx, int wz, int minY, int height, int[] from, int base) {
+        if (moves.isEmpty()) {
+            return;
+        }
+        for (StructureMoves.Moved m : moves) {
+            if (wx < m.box().minX() || wx > m.box().maxX() || wz < m.box().minZ() || wz > m.box().maxZ()) {
+                continue;
+            }
+            int lo = m.box().minY() - minY;
+            int hi = m.box().maxY() - minY;
+            for (int d = 0; d < height; d++) {
+                int s = from[base + d];
+                if (s >= lo && s <= hi) {
+                    from[base + d] = -1;
+                }
+            }
+        }
+        for (StructureMoves.Moved m : moves) {
+            if (m.drop() || wx < m.box().minX() || wx > m.box().maxX() || wz < m.box().minZ()
+                    || wz > m.box().maxZ()) {
+                continue;
+            }
+            for (int y = Math.max(m.box().minY(), minY); y <= m.box().maxY() && y - minY < height; y++) {
+                int d = y + m.lift() - minY;
+                if (d >= 0 && d < height && (m.forced() || mask.keeps(column, d + minY))) {
+                    from[base + d] = y - minY;
+                }
+            }
+        }
+    }
+
+    // Falling blocks with nothing under them would drop into the void the moment they update.
+    private static void stabilize(BlockState[] result, int height) {
+        for (int i = 0; i < height; i++) {
+            BlockState state = result[i];
+            if (!(state.getBlock() instanceof FallingBlock) || (i > 0 && !result[i - 1].isAir())) {
+                continue;
+            }
+            Block block = state.getBlock();
+            if (block == Blocks.SAND) {
+                result[i] = Blocks.SANDSTONE.defaultBlockState();
+            } else if (block == Blocks.RED_SAND) {
+                result[i] = Blocks.RED_SANDSTONE.defaultBlockState();
+            } else if (block == Blocks.GRAVEL) {
+                result[i] = Blocks.STONE.defaultBlockState();
+            }
+        }
+    }
+
+    // Fluid blocks that touch void would start flowing the moment the chunk goes live.
+    private static void containFluids(BlockState[] result, int[] from, int base, IslandField.ColumnRanges mask,
+                                      int column, int lx, int lz, int minY, int height) {
+        for (int i = 1; i < height; i++) {
+            if (result[i].getFluidState().isEmpty()) {
+                continue;
+            }
+            boolean exposed = from[base + i - 1] < 0;
+            for (int d = 0; d < 4 && !exposed; d++) {
+                int nx = lx + (d == 0 ? 1 : d == 1 ? -1 : 0);
+                int nz = lz + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                // Columns outside this chunk are not checked; the neighbour chunk handles its own side.
+                exposed = nx >= 0 && nx < 16 && nz >= 0 && nz < 16 && mask.find(nz << 4 | nx, minY + i) < 0
+                        && from[(nz << 4 | nx) * height + i] < 0;
+            }
+            if (exposed) {
+                result[i] = AIR;
+            }
+        }
     }
 
     private static Map<BlockPos, CompoundTag> collectBlockEntities(ServerLevel level, ProtoChunk proto) {
@@ -146,108 +228,80 @@ public final class ChunkProcessor {
         return out;
     }
 
-    // Block entities travel with their blocks: data is rewritten to the destination position.
-    private static void moveBlockEntities(ProtoChunk proto, Map<BlockPos, CompoundTag> sources,
-                                          IslandField.ColumnRanges mask, LevelChunkSection[] sections,
-                                          int minSection, List<BoundingBox> keep) {
-        for (BlockPos pos : sources.keySet()) {
-            int column = (pos.getZ() & 15) << 4 | (pos.getX() & 15);
-            int range = mask.find(column, pos.getY());
-            BlockState now = sections[(pos.getY() >> 4) - minSection]
-                    .getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
-            // Only an unlifted block that is still a block-entity block keeps its entity in place.
-            if (!inside(keep, pos.getX(), pos.getY(), pos.getZ())
-                    && (range < 0 || mask.lift(column, range) != 0 || !now.hasBlockEntity())) {
-                proto.removeBlockEntity(pos);
-            }
-        }
+    // Block entities travel with their blocks: data is rewritten to every destination of the source block.
+    private static void moveBlockEntities(ProtoChunk proto, Map<BlockPos, CompoundTag> sources, int[] from,
+                                          LevelChunkSection[] sections, int minY, int height, int minSection) {
+        Map<BlockPos, CompoundTag> placements = new HashMap<>();
         for (Map.Entry<BlockPos, CompoundTag> entry : sources.entrySet()) {
             BlockPos pos = entry.getKey();
             int column = (pos.getZ() & 15) << 4 | (pos.getX() & 15);
-            for (int r = 0; r < mask.count(column); r++) {
-                int lift = mask.lift(column, r);
-                int y = pos.getY() + lift;
-                if (lift == 0 || y < mask.lo(column, r) || y >= mask.hi(column, r)
-                        || inside(keep, pos.getX(), y, pos.getZ())) {
+            int src = pos.getY() - minY;
+            boolean stays = false;
+            for (int d = 0; d < height; d++) {
+                if (from[column * height + d] != src) {
                     continue;
                 }
+                int y = minY + d;
                 BlockState state = sections[(y >> 4) - minSection].getBlockState(pos.getX() & 15, y & 15,
                         pos.getZ() & 15);
-                if (state.hasBlockEntity()) {
+                if (!state.hasBlockEntity()) {
+                    continue;
+                }
+                if (d == src) {
+                    stays = true;
+                } else {
                     CompoundTag moved = entry.getValue().copy();
                     moved.putInt("x", pos.getX());
                     moved.putInt("y", y);
                     moved.putInt("z", pos.getZ());
-                    proto.setBlockEntityNbt(moved);
+                    placements.put(new BlockPos(pos.getX(), y, pos.getZ()), moved);
                 }
             }
+            if (!stays) {
+                proto.removeBlockEntity(pos);
+            }
+        }
+        for (CompoundTag tag : placements.values()) {
+            proto.setBlockEntityNbt(tag);
         }
     }
 
-    // Fluid blocks that touch void would start flowing the moment the chunk goes live.
-    private static void containFluids(BlockState[] source, BlockState[] result, IslandField.ColumnRanges mask,
-                                      int column, int lx, int lz, int minY, int height) {
-        for (int i = 1; i < height; i++) {
-            if (result[i].getFluidState().isEmpty()) {
+    // Generated entities (villagers, guardians) follow the block they stand in; strays are removed.
+    private static void moveEntities(ProtoChunk proto, int[] from, boolean[] touched, int minY, int height) {
+        Iterator<CompoundTag> it = proto.getEntities().iterator();
+        List<CompoundTag> extra = new ArrayList<>();
+        while (it.hasNext()) {
+            CompoundTag tag = it.next();
+            ListTag pos = tag.getListOrEmpty("Pos");
+            if (pos.size() < 3) {
                 continue;
             }
-            int y = minY + i;
-            boolean exposed = mask.find(column, y - 1) < 0;
-            for (int d = 0; d < 4 && !exposed; d++) {
-                int nx = lx + (d == 0 ? 1 : d == 1 ? -1 : 0);
-                int nz = lz + (d == 2 ? 1 : d == 3 ? -1 : 0);
-                // Columns outside this chunk are not checked; the neighbour chunk handles its own side.
-                exposed = nx >= 0 && nx < 16 && nz >= 0 && nz < 16 && mask.find(nz << 4 | nx, y) < 0;
+            double y = pos.getDoubleOr(1, 0);
+            int column = ((int) Math.floor(pos.getDoubleOr(2, 0)) & 15) << 4 | ((int) Math.floor(pos.getDoubleOr(0, 0)) & 15);
+            if (!touched[column]) {
+                continue;
             }
-            if (exposed) {
-                result[i] = AIR;
-            }
-        }
-    }
-
-    private static boolean inside(List<BoundingBox> boxes, int x, int y, int z) {
-        for (BoundingBox box : boxes) {
-            if (box.isInside(x, y, z)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    // A start with no piece over surviving terrain would only mislead /locate and Eyes of Ender.
-    private static void dropVanishedStructures(ChunkAccess chunk, IslandField field) {
-        Map<Structure, StructureStart> starts = chunk.getAllStarts();
-        if (starts.isEmpty()) {
-            return;
-        }
-        Map<Structure, StructureStart> kept = new HashMap<>(starts);
-        boolean changed = false;
-        for (Map.Entry<Structure, StructureStart> entry : starts.entrySet()) {
-            boolean alive = !entry.getValue().isValid();
-            for (StructurePiece piece : entry.getValue().getPieces()) {
-                if (Protection.enabled() && Protection.isCritical(piece)) {
-                    alive = true;
-                    break;
-                }
-                var box = piece.getBoundingBox();
-                if (field.survives(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
-                    alive = true;
-                    break;
+            int src = (int) Math.floor(y) - minY;
+            int dest = -1;
+            for (int d = 0; d < height; d++) {
+                if (from[column * height + d] == src && (dest < 0 || d == src)) {
+                    dest = d;
                 }
             }
-            if (!alive) {
-                kept.remove(entry.getKey());
-                changed = true;
+            if (dest < 0) {
+                it.remove();
+            } else if (dest != src) {
+                pos.set(1, DoubleTag.valueOf(y + (dest - src)));
             }
         }
-        if (changed) {
-            chunk.setAllStarts(kept);
+        for (CompoundTag tag : extra) {
+            proto.getEntities().add(tag);
         }
     }
 
-    // Biomes are stored per 4x4x4 cell; lifted terrain keeps the biome it came from.
+    // Biomes are stored per 4x4x4 cell; moved terrain keeps the biome it came from.
     @SuppressWarnings("unchecked")
-    private static void shiftBiomes(LevelChunkSection[] sections, IslandField.ColumnRanges mask, int minY,
+    private static void shiftBiomes(LevelChunkSection[] sections, int[] from, boolean[] touched, int minY,
                                     int height, int minSection) {
         int cells = height >> 2;
         Holder<Biome>[] source = new Holder[cells * 16];
@@ -267,16 +321,37 @@ public final class ChunkProcessor {
             for (int cz = 0; cz < 4; cz++) {
                 for (int cx = 0; cx < 4; cx++) {
                     int column = ((cz << 2) + 2) << 4 | ((cx << 2) + 2);
-                    int range = mask.find(column, y + 2);
-                    if (range < 0 || mask.lift(column, range) == 0) {
+                    if (!touched[column]) {
                         continue;
                     }
-                    int from = Math.floorDiv(y + 2 - mask.lift(column, range) - minY, 4);
-                    if (from >= 0 && from < cells) {
-                        biomes.set(cx, (y >> 2) & 3, cz, source[(from << 4) | (cz << 2) | cx]);
+                    int src = from[column * height + cy * 4 + 2];
+                    if (src < 0 || src == cy * 4 + 2) {
+                        continue;
                     }
+                    int cell = src >> 2;
+                    biomes.set(cx, (y >> 2) & 3, cz, source[(cell << 4) | (cz << 2) | cx]);
                 }
             }
+        }
+    }
+
+    // A start with no host island would only mislead /locate and Eyes of Ender.
+    private static void dropVanishedStructures(ServerLevel level, ChunkAccess chunk, IslandField field) {
+        Map<Structure, StructureStart> starts = chunk.getAllStarts();
+        if (starts.isEmpty()) {
+            return;
+        }
+        Map<Structure, StructureStart> kept = new HashMap<>(starts);
+        boolean changed = false;
+        for (Map.Entry<Structure, StructureStart> entry : starts.entrySet()) {
+            if (entry.getValue().isValid() && StructureMoves.plan(StructureMoves.idOf(level, entry.getKey()),
+                    entry.getValue(), field).drop()) {
+                kept.remove(entry.getKey());
+                changed = true;
+            }
+        }
+        if (changed) {
+            chunk.setAllStarts(kept);
         }
     }
 }
