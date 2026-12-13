@@ -1,0 +1,302 @@
+#
+# There is insufficient memory for the Java Runtime Environment to continue.
+# Native memory allocation (mmap) failed to map 528482304 bytes. Error detail: G1 virtual space
+# Possible reasons:
+#   The system is out of physical RAM or swap space
+#   This process is running with CompressedOops enabled, and the Java Heap may be blocking the growth of the native heap
+# Possible solutions:
+#   Reduce memory load on the system
+#   Increase physical memory or swap space
+#   Check if swap backing store is full
+#   Decrease Java heap size (-Xmx/-Xms)
+#   Decrease number of Java threads
+#   Decrease Java thread stack sizes (-Xss)
+#   Set larger code cache with -XX:ReservedCodeCacheSize=
+#   JVM is running with Zero Based Compressed Oops mode in which the Java heap is
+#     placed in the first 32GB address space. The Java Heap base address is the
+#     maximum limit for the native heap growth. Please use -XX:HeapBaseMinAddress
+#     to set the Java Heap base and to place the Java Heap above 32GB virtual address.
+# This output file may be truncated or incomplete.
+#
+#  Out of Memory Error (os_windows.cpp:3926), pid=22916, tid=12740
+#
+# JRE version:  (21.0.11+1) (build )
+# Java VM: OpenJDK 64-Bit Server VM (21.0.11+1-b1163.116, mixed mode, sharing, tiered, compressed oops, compressed class ptrs, g1 gc, windows-amd64)
+# No core dump will be written. Minidumps are not enabled by default on client versions of Windows
+#
+
+---------------  S U M M A R Y ------------
+
+Command Line: dev.disconnected.core.IslandDump -77 minecraft:overworld -64 320 -160 -160 160 160
+
+Host: Intel(R) Core(TM) Ultra 9 185H, 22 cores, 31G,  Windows 11 , 64 bit Build 26100 (10.0.26100.9974)
+Time: Sun Dec 13 16:09:16 2026 Eastern Standard Time elapsed time: 0.131731 seconds (0d 0h 0m 0s)
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x0000017bc109f4c0):  JavaThread "Unknown thread" [_thread_in_vm, id=12740, stack(0x000000190b500000,0x000000190b600000) (1024K)]
+
+Stack: [0x000000190b500000,0x000000190b600000]
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+V  [jvm.dll+0x6ed7f9]  os::win32::platform_print_native_stack+0xd9  (os_windows_x86.cpp:236)
+V  [jvm.dll+0x8cbfcb]  VMError::report+0xd8b  (vmError.cpp:1022)
+V  [jvm.dll+0x8ce76a]  VMError::report_and_die+0x79a  (vmError.cpp:1890)
+V  [jvm.dll+0x8cee43]  VMError::report_and_die+0x43  (vmError.cpp:1660)
+V  [jvm.dll+0x28e496]  report_vm_out_of_memory+0x56  (debug.cpp:225)
+V  [jvm.dll+0x6ea0b5]  os::pd_commit_memory_or_exit+0x75  (os_windows.cpp:3934)
+V  [jvm.dll+0x6ddada]  os::commit_memory_or_exit+0x2a  (os.cpp:1994)
+V  [jvm.dll+0x369d2e]  G1PageBasedVirtualSpace::commit+0xde  (g1PageBasedVirtualSpace.cpp:196)
+V  [jvm.dll+0x371bfb]  G1RegionsLargerThanCommitSizeMapper::commit_regions+0x7b  (g1RegionToSpaceMapper.cpp:100)
+V  [jvm.dll+0x3c3829]  HeapRegionManager::expand_any+0xa9  (heapRegionManager.cpp:344)
+V  [jvm.dll+0x3c3acb]  HeapRegionManager::expand_by+0xcb  (heapRegionManager.cpp:361)
+V  [jvm.dll+0x33d037]  G1CollectedHeap::expand+0xb7  (g1CollectedHeap.cpp:1114)
+V  [jvm.dll+0x33db7b]  G1CollectedHeap::initialize+0x52b  (g1CollectedHeap.cpp:1487)
+V  [jvm.dll+0x8956de]  universe_init+0xbe  (universe.cpp:796)
+V  [jvm.dll+0x3d0798]  init_globals+0x48  (init.cpp:133)
+V  [jvm.dll+0x87e3f1]  Threads::create_vm+0x2a1  (threads.cpp:568)
+V  [jvm.dll+0x4649b1]  JNI_CreateJavaVM_inner+0x81  (jni.cpp:3628)
+V  [jvm.dll+0x466651]  JNI_CreateJavaVM+0x11  (jni.cpp:3723)
+C  [jli.dll+0x52f4]  JavaMain+0x120  (java.c:415)
+C  [ucrtbase.dll+0x2cd30]
+C  [KERNEL32.DLL+0x2dda7]
+C  [ntdll.dll+0xc9c5c]
+
+
+---------------  P R O C E S S  ---------------
+
+Threads class SMR info:
+_java_thread_list=0x00007ffd83526308, length=0, elements={
+}
+
+Java Threads: ( => current thread )
+Total: 0
+
+Other Threads:
+  0x0000017bc1145f40 WorkerThread "GC Thread#0"                     [id=32260, stack(0x000000190b600000,0x000000190b700000) (1024K)]
+  0x0000017bc1156b90 ConcurrentGCThread "G1 Main Marker"            [id=49468, stack(0x000000190b700000,0x000000190b800000) (1024K)]
+  0x0000017bc11583c0 WorkerThread "G1 Conc#0"                       [id=19132, stack(0x000000190b800000,0x000000190b900000) (1024K)]
+
+[error occurred during error reporting (printing all threads), id 0xc0000005, EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007ffd82c0fb37]
+VM state: not at safepoint (not fully initialized)
+
+VM Mutex/Monitor currently owned by a thread:  ([mutex/lock_event])
+[0x00007ffd8359aeb0] Heap_lock - owner thread: 0x0000017bc109f4c0
+
+Heap address: 0x000000060a000000, size: 8032 MB, Compressed Oops mode: Zero based, Oop shift amount: 3
+
+CDS archive(s) mapped at: [0x0000000000000000-0x0000000000000000-0x0000000000000000), size 0, SharedBaseAddress: 0x0000000800000000, ArchiveRelocationMode: 1.
+Narrow klass base: 0x0000000000000000, Narrow klass shift: 0, Narrow klass range: 0x0
+
+GC Precious Log:
+ CardTable entry size: 512
+ Card Set container configuration: InlinePtr #cards 4 size 8 Array Of Cards #cards 32 size 80 Howl #buckets 8 coarsen threshold 7372 Howl Bitmap #cards 1024 size 144 coarsen threshold 921 Card regions per heap region 1 cards per card region 8192
+
+Heap:
+ garbage-first heap   total 0K, used 0K [0x000000060a000000, 0x0000000800000000)
+  region size 4096K, 0 young (0K), 0 survivors (0K)
+ Metaspace       used 0K, committed 0K, reserved 0K
+  class space    used 0K, committed 0K, reserved 0K
+
+Heap Regions: E=young(eden), S=young(survivor), O=old, HS=humongous(starts), HC=humongous(continues), CS=collection set, F=free, TAMS=top-at-mark-start, PB=parsable bottom
+
+Card table byte_map: [0x0000017bd5820000,0x0000017bd67d0000] _byte_map_base: 0x0000017bd27d0000
+
+Marking Bits: (CMBitMap*) 0x0000017bc1146650
+ Bits: [0x0000017bd67d0000, 0x0000017bde550000)
+
+GC Heap History (0 events):
+No events
+
+Dll operation events (1 events):
+Event: 0.007 Loaded shared library C:\Users\illia\.jdks\jbr-21.0.11\bin\java.dll
+
+Deoptimization events (0 events):
+No events
+
+Classes loaded (0 events):
+No events
+
+Classes unloaded (0 events):
+No events
+
+Classes redefined (0 events):
+No events
+
+Internal exceptions (0 events):
+No events
+
+ZGC Phase Switch (0 events):
+No events
+
+VM Operations (0 events):
+No events
+
+Memory protections (0 events):
+No events
+
+Nmethod flushes (0 events):
+No events
+
+Events (0 events):
+No events
+
+
+Dynamic libraries:
+0x00007ff7e9e40000 - 0x00007ff7e9e4a000 	C:\Users\illia\.jdks\jbr-21.0.11\bin\java.exe
+0x00007ffe7df10000 - 0x00007ffe7e17c000 	C:\WINDOWS\SYSTEM32\ntdll.dll
+0x00007ffe7cbf0000 - 0x00007ffe7ccbb000 	C:\WINDOWS\System32\KERNEL32.DLL
+0x00007ffe7b730000 - 0x00007ffe7bb39000 	C:\WINDOWS\System32\KERNELBASE.dll
+0x00007ffe7b460000 - 0x00007ffe7b5ac000 	C:\WINDOWS\System32\ucrtbase.dll
+0x00007ffe61680000 - 0x00007ffe61698000 	C:\Users\illia\.jdks\jbr-21.0.11\bin\jli.dll
+0x00007ffe56230000 - 0x00007ffe5624e000 	C:\Users\illia\.jdks\jbr-21.0.11\bin\VCRUNTIME140.dll
+0x00007ffe7d4a0000 - 0x00007ffe7d67e000 	C:\WINDOWS\System32\USER32.dll
+0x00007ffe7b430000 - 0x00007ffe7b457000 	C:\WINDOWS\System32\win32u.dll
+0x00007ffe5aee0000 - 0x00007ffe5b171000 	C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.9818_none_3e071914e3359bdd\COMCTL32.dll
+0x00007ffe7c840000 - 0x00007ffe7c86b000 	C:\WINDOWS\System32\GDI32.dll
+0x00007ffe7b0b0000 - 0x00007ffe7b1d9000 	C:\WINDOWS\System32\gdi32full.dll
+0x00007ffe7d3f0000 - 0x00007ffe7d499000 	C:\WINDOWS\System32\msvcrt.dll
+0x00007ffe7b5c0000 - 0x00007ffe7b663000 	C:\WINDOWS\System32\msvcp_win.dll
+0x00007ffe7c470000 - 0x00007ffe7c4a1000 	C:\WINDOWS\System32\IMM32.DLL
+0x00007ffe74880000 - 0x00007ffe7488c000 	C:\Users\illia\.jdks\jbr-21.0.11\bin\vcruntime140_1.dll
+0x00007ffe33b30000 - 0x00007ffe33bb9000 	C:\Users\illia\.jdks\jbr-21.0.11\bin\msvcp140.dll
+0x00007ffd828c0000 - 0x00007ffd8368e000 	C:\Users\illia\.jdks\jbr-21.0.11\bin\server\jvm.dll
+0x00007ffe7d2a0000 - 0x00007ffe7d35c000 	C:\WINDOWS\System32\ADVAPI32.dll
+0x00007ffe7c3c0000 - 0x00007ffe7c468000 	C:\WINDOWS\System32\sechost.dll
+0x00007ffe7ce30000 - 0x00007ffe7cf48000 	C:\WINDOWS\System32\RPCRT4.dll
+0x00007ffe7d210000 - 0x00007ffe7d290000 	C:\WINDOWS\System32\WS2_32.dll
+0x00007ffe7af00000 - 0x00007ffe7af5e000 	C:\WINDOWS\SYSTEM32\POWRPROF.dll
+0x00007ffe630a0000 - 0x00007ffe630d6000 	C:\WINDOWS\SYSTEM32\WINMM.dll
+0x00007ffe6bd00000 - 0x00007ffe6bd0b000 	C:\WINDOWS\SYSTEM32\VERSION.dll
+0x00007ffe7aee0000 - 0x00007ffe7aef5000 	C:\WINDOWS\SYSTEM32\UMPDC.dll
+0x00007ffe79d50000 - 0x00007ffe79d6b000 	C:\WINDOWS\SYSTEM32\kernel.appcore.dll
+0x00007ffe74450000 - 0x00007ffe7445a000 	C:\Users\illia\.jdks\jbr-21.0.11\bin\jimage.dll
+0x00007ffe75410000 - 0x00007ffe7565c000 	C:\WINDOWS\SYSTEM32\DBGHELP.DLL
+0x00007ffe7db20000 - 0x00007ffe7dec5000 	C:\WINDOWS\System32\combase.dll
+0x00007ffe7ca80000 - 0x00007ffe7cb5a000 	C:\WINDOWS\System32\OLEAUT32.dll
+0x00007ffe746c0000 - 0x00007ffe746fb000 	C:\WINDOWS\SYSTEM32\dbgcore.DLL
+0x00007ffe7b1e0000 - 0x00007ffe7b28c000 	C:\WINDOWS\System32\bcryptPrimitives.dll
+0x00007ffe486e0000 - 0x00007ffe48701000 	C:\Users\illia\.jdks\jbr-21.0.11\bin\java.dll
+
+JVMTI agents: none
+
+dbghelp: loaded successfully - version: 4.0.5 - missing functions: none
+symbol engine: initialized successfully - sym options: 0x614 - pdb path: .;C:\Users\illia\.jdks\jbr-21.0.11\bin;C:\WINDOWS\SYSTEM32;C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.9818_none_3e071914e3359bdd;C:\Users\illia\.jdks\jbr-21.0.11\bin\server
+
+VM Arguments:
+java_command: dev.disconnected.core.IslandDump -77 minecraft:overworld -64 320 -160 -160 160 160
+java_class_path (initial): D:\disconnected-world\core\build\classes\java\main
+Launcher Type: SUN_STANDARD
+
+[Global flags]
+     intx CICompilerCount                          = 12                                        {product} {ergonomic}
+     uint ConcGCThreads                            = 4                                         {product} {ergonomic}
+     uint G1ConcRefinementThreads                  = 16                                        {product} {ergonomic}
+   size_t G1HeapRegionSize                         = 4194304                                   {product} {ergonomic}
+    uintx GCDrainStackTargetSize                   = 64                                        {product} {ergonomic}
+   size_t InitialHeapSize                          = 528482304                                 {product} {ergonomic}
+   size_t MarkStackSize                            = 4194304                                   {product} {ergonomic}
+   size_t MaxHeapSize                              = 8422162432                                {product} {ergonomic}
+   size_t MinHeapDeltaBytes                        = 4194304                                   {product} {ergonomic}
+   size_t MinHeapSize                              = 8388608                                   {product} {ergonomic}
+    uintx NonNMethodCodeHeapSize                   = 7602480                                {pd product} {ergonomic}
+    uintx NonProfiledCodeHeapSize                  = 122027880                              {pd product} {ergonomic}
+    uintx ProfiledCodeHeapSize                     = 122027880                              {pd product} {ergonomic}
+    uintx ReservedCodeCacheSize                    = 251658240                              {pd product} {ergonomic}
+     bool SegmentedCodeCache                       = true                                      {product} {ergonomic}
+   size_t SoftMaxHeapSize                          = 8422162432                             {manageable} {ergonomic}
+     bool UseCompressedOops                        = true                           {product lp64_product} {ergonomic}
+     bool UseG1GC                                  = true                                      {product} {ergonomic}
+     bool UseLargePagesIndividualAllocation        = false                                  {pd product} {ergonomic}
+
+Logging:
+Log output configuration:
+ #0: stdout all=warning uptime,level,tags foldmultilines=false
+ #1: stderr all=off uptime,level,tags foldmultilines=false
+
+Release file:
+<release file has not been read>
+Environment Variables:
+PATH=C:\Python313\Scripts\;C:\Python313\;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files\Microsoft VS Code\bin;C:\Program Files\Microsoft SQL Server\150\Tools\Binn\;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\;C:\Program Files\dotnet\;C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit\;C:\Program Files (x86)\Microsoft SQL Server\160\DTS\Binn\;C:\Program Files (x86)\Microsoft SQL Server\160\Tools\Binn\;C:\Program Files\Microsoft SQL Server\160\Tools\Binn\;C:\Program Files\Microsoft SQL Server\160\DTS\Binn\;C:\php;C:\composer;C:\Program Files\nodejs\;C:\ProgramData\chocolatey\bin;C:\Program Files\Git\cmd;C:\Program Files\GitHub CLI\;C:\Program Files\WSL\;C:\Users\illia\scoop\apps\postgresql\current\bin;C:\Users\illia\scoop\shims;C:\Program Files\MySQL\MySQL Shell 8.0\bin\;C:\Users\illia\AppData\Local\Microsoft\WindowsApps;C:\Users\illia\.dotnet\tools;C:\Users\illia\AppData\Roaming\Composer\vendor\bin;C:\Users\illia\AppData\Roaming\npm;C:\Users\illia\AppData\Local\Programs\DataGrip 2025.2.2\bin;C:\Users\illia\.local\bin;C:\Users\illia\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.0.2-full_build\bin;C:\Users\illia\AppData\Local\PowerToys\DSCModules\;C:\Users\illia\AppData\Local\PowerToys\bin\;C:\Program Files\nodejs;C:\Program Files\Git\mingw64\bin;C:\Program Files\GitHub CLI
+USERNAME=illia
+OS=Windows_NT
+PROCESSOR_IDENTIFIER=Intel64 Family 6 Model 170 Stepping 4, GenuineIntel
+TMP=C:\Users\illia\AppData\Local\Temp
+TEMP=C:\Users\illia\AppData\Local\Temp
+
+
+
+
+Periodic native trim disabled
+
+JNI global refs:
+JNI global refs: 0, weak refs: 0
+
+JNI global refs memory usage: 0, weak refs: 0
+
+Process memory usage:
+Resident Set Size: 61116K (0% of 32896248K total physical memory with 1687480K free physical memory)
+
+OOME stack traces (most recent first):
+Classloader memory used:
+
+---------------  S Y S T E M  ---------------
+
+OS:
+ Windows 11 , 64 bit Build 26100 (10.0.26100.9974)
+OS uptime: 16 days 12:57 hours
+Hyper-V role detected
+
+CPU: total 22 (initial active 22) (11 cores per cpu, 2 threads per core) family 6 model 170 stepping 4 microcode 0x1c, cx8, cmov, fxsr, ht, mmx, 3dnowpref, sse, sse2, sse3, ssse3, sse4.1, sse4.2, popcnt, lzcnt, tsc, tscinvbit, avx, avx2, aes, erms, clmul, bmi1, bmi2, adx, sha, fma, vzeroupper, clflush, clflushopt, clwb, hv, serialize, rdtscp, rdpid, fsrm, f16c, cet_ibt, cet_ss
+Processor Information for processor 0
+  Max Mhz: 2300, Current Mhz: 2300, Mhz Limit: 2300
+Processor Information for processor 1
+  Max Mhz: 2300, Current Mhz: 2300, Mhz Limit: 2300
+Processor Information for processor 2
+  Max Mhz: 1800, Current Mhz: 1500, Mhz Limit: 1800
+Processor Information for processor 3
+  Max Mhz: 1800, Current Mhz: 1500, Mhz Limit: 1800
+Processor Information for processor 4
+  Max Mhz: 1800, Current Mhz: 1500, Mhz Limit: 1800
+Processor Information for processor 5
+  Max Mhz: 1800, Current Mhz: 1500, Mhz Limit: 1800
+Processor Information for processor 6
+  Max Mhz: 1800, Current Mhz: 1500, Mhz Limit: 1800
+Processor Information for processor 7
+  Max Mhz: 1800, Current Mhz: 1500, Mhz Limit: 1800
+Processor Information for processor 8
+  Max Mhz: 1800, Current Mhz: 1500, Mhz Limit: 1800
+Processor Information for processor 9
+  Max Mhz: 1800, Current Mhz: 1500, Mhz Limit: 1800
+Processor Information for processor 10
+  Max Mhz: 2300, Current Mhz: 2300, Mhz Limit: 2300
+Processor Information for processor 11
+  Max Mhz: 2300, Current Mhz: 2300, Mhz Limit: 2300
+Processor Information for processor 12
+  Max Mhz: 2300, Current Mhz: 2300, Mhz Limit: 2300
+Processor Information for processor 13
+  Max Mhz: 2300, Current Mhz: 2300, Mhz Limit: 2300
+Processor Information for processor 14
+  Max Mhz: 2300, Current Mhz: 2300, Mhz Limit: 2300
+Processor Information for processor 15
+  Max Mhz: 2300, Current Mhz: 2300, Mhz Limit: 2300
+Processor Information for processor 16
+  Max Mhz: 2300, Current Mhz: 2300, Mhz Limit: 2300
+Processor Information for processor 17
+  Max Mhz: 2300, Current Mhz: 2300, Mhz Limit: 2300
+Processor Information for processor 18
+  Max Mhz: 2300, Current Mhz: 2300, Mhz Limit: 2300
+Processor Information for processor 19
+  Max Mhz: 2300, Current Mhz: 2300, Mhz Limit: 2300
+Processor Information for processor 20
+  Max Mhz: 2500, Current Mhz: 1000, Mhz Limit: 1000
+Processor Information for processor 21
+  Max Mhz: 2500, Current Mhz: 1000, Mhz Limit: 1000
+
+Memory: 4k page, system-wide physical 32125M (1647M free)
+TotalPageFile size 57473M (AvailPageFile size 435M)
+current process WorkingSet (physical memory assigned to process): 59M, peak: 59M
+current process commit charge ("private bytes"): 124M, peak: 581M
+
+vm_info: OpenJDK 64-Bit Server VM (21.0.11+1-b1163.116) for windows-amd64 JRE (21.0.11+1-b1163.116), built on 2026-04-30 by "builduser" with MS VC++ 17.14 (VS2022)
+
+END.

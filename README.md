@@ -42,17 +42,23 @@ Real-server checks (set `ACCEPT_MINECRAFT_EULA=true`, `DW_MEMORY=1500M`; they ru
 `perf.py`, `perf_gen.py`. The multiplayer and endgame scripts use scripted bots (Mineflayer on 1.21.11, MCProtocolLib on
 26.3): this is automated client testing, not human gameplay. See [MANUAL_TEST.md](MANUAL_TEST.md) for the gameplay checklist.
 
-## Measured so far (automated, dedicated server, no real client)
+## Measured (automated; scripted clients, not human play)
 
-- 1.21.11, seeds 8675309 and 424242: every solid block lies inside the computed island boxes (fluids and falling
-  blocks excepted); 257 of 301 loaded islands hold terrain; up to 10 populated islands stack in one cell; minimum
-  vertical gap 6; widths 8-32 and thicknesses 8-40 all appear.
-- 26.3, seed 8675309: same checks pass.
-- Stronghold: all 12 portal frames present and `/locate` works (both versions).
-- Spawn: safe spawn on a surface island for 6 seeds on 1.21.11 and 3 seeds on 26.3.
-- Nether islands match the layout; bridge blocks and chest contents survive a restart (both versions).
-- Timing, 256 forceloaded chunks on an ocean-heavy seed: vanilla 30 s, mod 54 s; mod pass averages 3.8 ms per chunk;
-  average tick 1.8 ms vanilla, 5.2 ms natural fluids, 2.7 ms contained fluids (single run each).
+Rebuilt JARs are in `dist/` (git-ignored; SHA-256 in `dist/SHA256SUMS`).
+
+| Check | 1.21.11 | 26.3 |
+| --- | --- | --- |
+| Island layout vs computed boxes (`verify_islands`, seeds 8675309, 424242, -77) | pass | pass (8675309, 424242) |
+| Structures: block entities on matching blocks, loot tables kept, 0 errors (`verify_structures`, seed 8675309) | pass, 40 BEs, 17 loot | pass, 46 BEs, 17 loot |
+| 3 bots: join on the spawn island, explore, bridge, break, reconnect, restart (`verify_multiplayer`) | 18/18 | 18/18 |
+| Stronghold, 12 Eyes, End, dragon, exit portal, gateway to outer islands (`verify_endgame`) | 14/14 | 14/14 |
+| Nether islands match layout, bridge and chest survive restart | pass | pass |
+| Spawn safety | 6 seeds | 3 seeds |
+
+Timing, 144 forceloaded chunks, seed -77, three rounds each: vanilla 19-23 s wall and 101-113 s CPU; mod with spawn
+search off 28-38 s wall and 110-144 s CPU. The mod's own chunk pass averages about 4 ms per chunk, so most of the
+extra cost is light and neighbour work on the sparse geometry. Wall time on this shared machine varies by 20 percent
+between rounds. The `controlled` fluid mode is the default; `perf.py` compares all modes when memory allows.
 
 ## Known limitations
 
