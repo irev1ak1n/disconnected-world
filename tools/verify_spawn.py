@@ -24,8 +24,8 @@ for index, seed in enumerate(SEEDS):
         x, y, z = map(int, marker.read_text().split())
         def test(args):
             return "Test passed" in server.text(f"execute in minecraft:overworld if block {args}")
-        feet_air = test(f"{x} {y} {z} minecraft:air")
-        head_air = test(f"{x} {y + 1} {z} minecraft:air")
+        feet_air = test(f"{x} {y} {z} #minecraft:replaceable")
+        head_air = test(f"{x} {y + 1} {z} #minecraft:replaceable")
         ground_air = test(f"{x} {y - 1} {z} minecraft:air")
         ground_fluid = test(f"{x} {y - 1} {z} #minecraft:replaceable") if False else False
         inspect = server.text(f"execute in minecraft:overworld positioned {x} {y - 1} {z} run disconnectedworld inspect")

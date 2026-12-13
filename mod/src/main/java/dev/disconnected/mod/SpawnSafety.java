@@ -21,7 +21,8 @@ import java.util.List;
 /** Picks the world spawn once, on a surface island with solid ground, headroom and nearby wood. */
 final class SpawnSafety {
     private static final int SEARCH_RADIUS = 512;
-    private static final int MAX_ISLANDS = 60;
+    private static final int MAX_ISLANDS = 1200;
+    private static final long TIME_BUDGET_NANOS = 60_000_000_000L;
 
     private SpawnSafety() {
     }
@@ -83,15 +84,24 @@ final class SpawnSafety {
         IslandField field = DisconnectedWorld.field(level, level.getMinY(), level.getMinY() + level.getHeight());
         List<Island> islands = new ArrayList<>();
         for (Island island : field.inArea(-SEARCH_RADIUS, -SEARCH_RADIUS, SEARCH_RADIUS, SEARCH_RADIUS)) {
-            if (Commands.category(island).equals("surface") && island.width() >= 10 && island.length() >= 10) {
+            if (island.width() >= 10 && island.length() >= 10) {
                 islands.add(island);
             }
         }
-        islands.sort(Comparator.comparingDouble(i -> sq((i.minX() + i.maxX()) / 2.0)
-                + sq((i.minZ() + i.maxZ()) / 2.0)));
-        DisconnectedWorld.LOGGER.info("spawn search: {} candidate surface islands", islands.size());
+        // Surface islands first (they have trees and soil), then any island with safe ground.
+        islands.sort(Comparator.comparingInt((Island i) -> Commands.category(i).equals("surface") ? 0 : 1)
+                .thenComparingDouble(i -> sq((i.minX() + i.maxX()) / 2.0) + sq((i.minZ() + i.maxZ()) / 2.0)));
+        DisconnectedWorld.LOGGER.info("spawn search: {} candidate islands", islands.size());
         BlockPos fallback = null;
+        int fallbackAt = 0;
+        long deadline = System.nanoTime() + TIME_BUDGET_NANOS;
         for (int n = 0; n < Math.min(MAX_ISLANDS, islands.size()); n++) {
+            if (System.nanoTime() > deadline) {
+                break;
+            }
+            if (fallback != null && n - fallbackAt > 100) {
+                break;
+            }
             Island island = islands.get(n);
             BlockPos best = null;
             for (int dx = -2; dx <= 2 && best == null; dx++) {
@@ -108,17 +118,19 @@ final class SpawnSafety {
             }
             if (fallback == null) {
                 fallback = best;
+                fallbackAt = n;
             }
         }
+        DisconnectedWorld.LOGGER.info("spawn search rejections: {}", REASONS);
         return fallback;
     }
 
     private static int rejected;
 
-    private static void reject(String message, Object... args) {
-        if (rejected++ < 12) {
-            DisconnectedWorld.LOGGER.info(message, args);
-        }
+    private static final java.util.Map<String, Integer> REASONS = new java.util.TreeMap<>();
+
+    private static void reject(String reason) {
+        REASONS.merge(reason, 1, Integer::sum);
     }
 
     private static double sq(double v) {
@@ -130,6 +142,7 @@ final class SpawnSafety {
         level.getChunk(x >> 4, z >> 4);
         int bottom = field.columnBottom(island, x, z);
         if (bottom < 0) {
+            reject("cut column");
             return null;
         }
         // The column heightmap belongs to the topmost island, so look for this island's own ground.
@@ -143,25 +156,30 @@ final class SpawnSafety {
             }
         }
         if (ground == null) {
+            reject("no ground");
             return null;
         }
         BlockState below = level.getBlockState(ground);
+        boolean falling = below.is(Blocks.SAND) || below.is(Blocks.GRAVEL) || below.is(Blocks.RED_SAND);
+        BlockState support = level.getBlockState(ground.below());
         if (!below.isSolid() || !below.getFluidState().isEmpty() || below.is(BlockTags.LEAVES)
-                || below.is(Blocks.SAND) || below.is(Blocks.GRAVEL) || below.is(Blocks.RED_SAND)
-                || below.is(Blocks.MAGMA_BLOCK) || below.is(Blocks.CACTUS)) {
-            reject("spawn reject {} {} {}: ground {}", x, ground.getY(), z, below);
+                || below.is(Blocks.MAGMA_BLOCK) || below.is(Blocks.CACTUS)
+                || (falling && !support.isSolid())) {
+            reject("ground " + below.getBlock().getDescriptionId());
             return null;
         }
         BlockPos feet = ground.above();
         for (int i = 0; i < 2; i++) {
             BlockState state = level.getBlockState(feet.above(i));
             if (!state.getCollisionShape(level, feet.above(i)).isEmpty() || !state.getFluidState().isEmpty()) {
+                reject("headroom");
                 return null;
             }
         }
         // No lava next to the landing spot.
         for (BlockPos near : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, 1, 2))) {
             if (level.getBlockState(near).is(Blocks.LAVA) || level.getBlockState(near).is(Blocks.FIRE)) {
+                reject("hazard");
                 return null;
             }
         }
