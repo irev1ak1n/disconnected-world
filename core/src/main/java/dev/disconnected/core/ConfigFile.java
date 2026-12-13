@@ -18,7 +18,8 @@ public final class ConfigFile {
               "progressionProtection": true,
               "endArenaRadius": 112,
               "spawnSafety": true,
-              "fluidMode": "natural",
+              "fluidMode": "controlled",
+              "fluidBudget": 300,
               "island": {
                 "_comment": "Only used when preset is custom. Layout changes need a new world.",
                 "minWidth": 8, "maxWidth": 32,
@@ -36,7 +37,8 @@ public final class ConfigFile {
             """;
 
     public record Loaded(IslandConfig layout, String preset, long customSeed, boolean protection, int endRadius,
-                         boolean spawnSafety, String fluidMode, List<String> errors) {
+                         boolean spawnSafety, String fluidMode, int fluidBudget,
+                         List<String> errors) {
         public boolean ok() {
             return errors.isEmpty();
         }
@@ -53,7 +55,8 @@ public final class ConfigFile {
         boolean protection = true;
         int radius = 112;
         boolean spawn = true;
-        String fluid = "natural";
+        String fluid = "controlled";
+        int budget = 300;
         try {
             JsonObject root = JsonParser.parseString(text).getAsJsonObject();
             preset = str(root, "preset", preset);
@@ -62,8 +65,12 @@ public final class ConfigFile {
             radius = root.has("endArenaRadius") ? root.get("endArenaRadius").getAsInt() : radius;
             spawn = !root.has("spawnSafety") || root.get("spawnSafety").getAsBoolean();
             fluid = str(root, "fluidMode", fluid);
-            if (!fluid.equals("natural") && !fluid.equals("contained")) {
-                errors.add("fluidMode must be natural or contained");
+            budget = root.has("fluidBudget") ? root.get("fluidBudget").getAsInt() : budget;
+            if (!fluid.equals("natural") && !fluid.equals("contained") && !fluid.equals("controlled")) {
+                errors.add("fluidMode must be natural, controlled or contained");
+            }
+            if (budget < 16 || budget > 100000) {
+                errors.add("fluidBudget must be between 16 and 100000");
             }
             if (radius < 0 || radius > 1000) {
                 errors.add("endArenaRadius must be between 0 and 1000");
@@ -82,7 +89,7 @@ public final class ConfigFile {
         } catch (RuntimeException e) {
             errors.add("could not read config: " + e.getMessage());
         }
-        return new Loaded(layout, preset, seed, protection, radius, spawn, fluid, errors);
+        return new Loaded(layout, preset, seed, protection, radius, spawn, fluid, budget, errors);
     }
 
     private static String str(JsonObject o, String key, String fallback) {

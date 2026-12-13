@@ -25,11 +25,11 @@ public final class DisconnectedWorld implements ModInitializer {
 
     /** What the running world uses: a layout frozen per world plus reloadable gameplay switches. */
     public record Settings(IslandConfig layout, long customSeed, boolean protection, int endRadius,
-                           boolean spawnSafety, String fluidMode) {
+                           boolean spawnSafety, String fluidMode, int fluidBudget) {
     }
 
     private static final ConcurrentHashMap<String, IslandField> FIELDS = new ConcurrentHashMap<>();
-    private static volatile Settings settings = new Settings(IslandConfig.classic(), 0, true, 112, true, "natural");
+    private static volatile Settings settings = new Settings(IslandConfig.classic(), 0, true, 112, true, "controlled", 300);
 
     @Override
     public void onInitialize() {
@@ -84,7 +84,7 @@ public final class DisconnectedWorld implements ModInitializer {
             } else {
                 Files.writeString(lock, layout.encode() + "|" + seed + "\n", StandardCharsets.UTF_8);
             }
-            return new Settings(layout, seed, loaded.protection(), loaded.endRadius(), loaded.spawnSafety(), loaded.fluidMode());
+            return new Settings(layout, seed, loaded.protection(), loaded.endRadius(), loaded.spawnSafety(), loaded.fluidMode(), loaded.fluidBudget());
         } catch (IOException e) {
             throw new IllegalStateException("could not read Disconnected World settings", e);
         }

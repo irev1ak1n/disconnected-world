@@ -86,7 +86,8 @@ final class Commands {
     private static int status(CommandSourceStack source) {
         DisconnectedWorld.Settings s = DisconnectedWorld.settings();
         return reply(source, "Layout " + s.layout().encode() + ", custom seed " + s.customSeed()
-                + ", progression protection " + s.protection() + ", End arena radius " + s.endRadius());
+                + ", progression protection " + s.protection() + ", End arena radius " + s.endRadius()
+                + ", fluids " + s.fluidMode() + " (budget " + s.fluidBudget() + "/tick)");
     }
 
     private static int inspect(CommandSourceStack source) {
@@ -115,7 +116,7 @@ final class Commands {
         long n = ChunkProcessor.CHUNKS.get();
         return reply(source, "Chunks processed " + n + ", average "
                 + (n == 0 ? 0 : ChunkProcessor.NANOS.get() / n / 1000) + " us, slowest "
-                + ChunkProcessor.SLOWEST.get() / 1000 + " us");
+                + ChunkProcessor.SLOWEST.get() / 1000 + " us, fluid ticks deferred " + FluidBudget.deferredCount());
     }
 
     private static int reload(CommandSourceStack source) {
@@ -127,7 +128,7 @@ final class Commands {
             }
             DisconnectedWorld.Settings old = DisconnectedWorld.settings();
             DisconnectedWorld.apply(new DisconnectedWorld.Settings(old.layout(), old.customSeed(),
-                    loaded.protection(), loaded.endRadius(), loaded.spawnSafety(), loaded.fluidMode()));
+                    loaded.protection(), loaded.endRadius(), loaded.spawnSafety(), loaded.fluidMode(), loaded.fluidBudget()));
             return reply(source, "Reloaded protection settings. Layout changes need a new world.");
         } catch (IOException e) {
             return reply(source, "Could not read the config file: " + e.getMessage());
