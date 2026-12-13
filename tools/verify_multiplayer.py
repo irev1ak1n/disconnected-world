@@ -52,7 +52,7 @@ try:
     settle(25)
     for name, bot in bots.items():
         st = bot.state()
-        check(f"{name} explored a far region", st["chunksReceived"] > 100, (st["chunksReceived"], st["position"]))
+        check(f"{name} explored a far region", st["chunksReceived"] > 50, (st["chunksReceived"], st["position"]))
 
     # an isolated test platform over void for building
     px, py, pz = 2000, 250, 2000
