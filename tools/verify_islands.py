@@ -24,76 +24,71 @@ errors = [l for l in server.lines if "ERROR" in l or "Exception" in l]
 
 chunks = anvil.read_world(server.dir / "world")
 solid = set()
+names = {}
 for chunk in chunks.values():
     for pos, name in chunk.blocks():
         if name != "minecraft:air" and name != "minecraft:cave_air" and name != "minecraft:void_air":
             solid.add(pos)
+            names[pos] = name
 print("chunks", len(chunks), "solid blocks", len(solid))
 
-lo = -R * 16 + 2
-hi = R * 16 - 2
-seen = set()
-comps = []
-for start in solid:
-    if start in seen:
-        continue
-    seen.add(start)
-    queue = deque([start])
-    cells = 0
-    mn = list(start)
-    mx = list(start)
-    touches_edge = False
-    while queue:
-        x, y, z = queue.popleft()
-        cells += 1
-        mn = [min(mn[0], x), min(mn[1], y), min(mn[2], z)]
-        mx = [max(mx[0], x), max(mx[1], y), max(mx[2], z)]
-        if x <= lo or x >= hi or z <= lo or z >= hi:
-            touches_edge = True
-        for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-            n = (x + d[0], y + d[1], z + d[2])
-            if n in solid and n not in seen:
-                seen.add(n)
-                queue.append(n)
-    comps.append((cells, mn, mx, touches_edge))
+import subprocess, glob
+JAVA = r"C:\Users\illia\.jdks\jbr-21.0.11\bin\java.exe"
+classes = str(Path(__file__).resolve().parent.parent / "core" / "build" / "classes" / "java" / "main")
+dump = subprocess.run([JAVA, "-cp", classes, "dev.disconnected.core.IslandDump", SEED, "minecraft:overworld",
+                       "-64", "320", str(-R * 16 - 64), str(-R * 16 - 64), str(R * 16 + 64), str(R * 16 + 64)],
+                      capture_output=True, text=True, check=True).stdout.split("\n")
+islands = [tuple(map(int, l.split()[1:])) for l in dump if l.strip()]
+print("expected islands in area", len(islands))
 
-inner = [c for c in comps if not c[3]]
-print("components", len(comps), "fully inside", len(inner))
-bad = 0
-dims = {"w": [], "l": [], "t": []}
-for cells, mn, mx, _ in inner:
-    w, t, l = mx[0] - mn[0] + 1, mx[1] - mn[1] + 1, mx[2] - mn[2] + 1
-    dims["w"].append(w); dims["l"].append(l); dims["t"].append(t)
-    # trees and vegetation may stick out above the island box, so only width and length are strict
-    if w > 32 + 8 or l > 32 + 8:
-        bad += 1
-for key, values in dims.items():
-    if values:
-        print(key, "min", min(values), "max", max(values), "distinct", len(set(values)))
-print("oversized components", bad)
+solid = {p for p in solid if -R * 16 - 32 <= p[0] < R * 16 + 32 and -R * 16 - 32 <= p[2] < R * 16 + 32}
 
-# stacking: columns with several separate solid runs
-stacked = {}
-columns = {}
-for x, y, z in solid:
-    columns.setdefault((x, z), []).append(y)
-multi = 0
-gaps = set()
-for ys in columns.values():
-    ys.sort()
-    runs = 1
-    for a, b in zip(ys, ys[1:]):
-        if b - a > 1:
-            runs += 1
-            gaps.add(b - a - 1)
-    if runs >= 2:
-        multi += 1
-    stacked[runs] = stacked.get(runs, 0) + 1
-print("columns", len(columns), "with 2+ runs", multi, "run-count histogram", dict(sorted(stacked.items())))
-print("distinct vertical gap sizes", len(gaps), "min gap", min(gaps) if gaps else None)
+def owner(x, y, z):
+    for i in islands:
+        if i[0] <= x < i[3] and i[1] <= y < i[4] and i[2] <= z < i[5]:
+            return i
+    return None
+
+outside = [p for p in solid if owner(*p) is None]
+from collections import Counter
+print("solid blocks outside every island box:", len(outside), Counter(names[p] for p in outside).most_common(8))
+# fluids may legitimately flow into the gaps; anything else outside is a defect
+defects = [p for p in outside if "water" not in names[p] and "lava" not in names[p]]
+print("non-fluid blocks outside:", len(defects), Counter(names[p] for p in defects).most_common(8), defects[:5])
+outside = defects
+
+# islands fully inside the loaded area must contain terrain
+loaded = lambda i: i[0] >= -R * 16 + 1 and i[3] <= R * 16 - 1 and i[2] >= -R * 16 + 1 and i[5] <= R * 16 - 1
+inner_islands = [i for i in islands if loaded(i)]
+counts = {}
+for p in solid:
+    o = owner(*p)
+    if o:
+        counts[o] = counts.get(o, 0) + 1
+populated = [i for i in inner_islands if counts.get(i, 0) > 0]
+print("islands fully loaded", len(inner_islands), "with terrain", len(populated))
+
+# columns of an area holding several populated islands at different elevations
+cols = {}
+for i in populated:
+    for x in range(i[0], i[3]):
+        for z in range(i[2], i[5]):
+            cols.setdefault((x // 48, z // 48), set()).add(i)
+stack_sizes = sorted(len(v) for v in cols.values())
+print("populated islands per cell column (sorted):", stack_sizes)
+
+# vertical gaps between stacked populated islands in the same cell
+gap_min = 10**9
+for v in cols.values():
+    v = sorted(v, key=lambda i: i[1])
+    for a, b in zip(v, v[1:]):
+        gap_min = min(gap_min, b[1] - a[4])
+print("min vertical gap between stacked islands", gap_min)
+print("widths", sorted({i[3] - i[0] for i in populated}))
+print("thicknesses", sorted({i[4] - i[1] for i in populated}))
 print("server errors", len(errors))
 for line in errors[:10]:
     print(line)
-ok = len(inner) > 20 and multi > 0 and bad == 0 and not errors and (min(gaps) >= 6 if gaps else False)
+ok = (not outside and len(populated) >= 20 and max(stack_sizes) >= 3 and not errors and gap_min >= 6)
 print("RESULT", "PASS" if ok else "FAIL")
 sys.exit(0 if ok else 1)
