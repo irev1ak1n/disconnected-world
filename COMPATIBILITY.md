@@ -37,3 +37,11 @@ biomes, ores and structures differ between versions as they do in vanilla.
 - 1.20.1 has no trial chambers, no `Optional` NBT API and uses the `Count` item tag; the tests handle the difference.
 - Generated entities and structure block entities are moved the same way on every version.
 - Worlds are not portable between versions: create a new world per version.
+
+## Known limitations by version
+
+- The Mineflayer client used for 1.21.1 bot tests fails to parse one packet when a fresh client joins after a server
+  restart, with or without this mod, so that one check is skipped there. It is a test client issue, not a server one.
+- 1.20.1 uses more heap while lighting a large forceloaded area; the structure test needed 2.5 GB there where the other
+  versions run in 1.5 GB.
+- Bot tests are automated clients, not human play. Use [MANUAL_TEST.md](MANUAL_TEST.md) on every version before release.

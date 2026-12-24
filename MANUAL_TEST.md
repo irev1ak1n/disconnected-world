@@ -16,3 +16,4 @@ Run with a real client; none of this is covered by the automated scripts.
 12. Bastion: the treasure room is complete. End city: ships and Elytra exist. Outer End islands lie at varied heights.
 13. Fluid mode `controlled`: open a large lava or water body over the void and watch the tick rate with `/tick query`.
 14. Two or more real players explore in different directions; bridge, reconnect, restart the server.
+15. Repeat items 1-14 on 1.20.1 and 1.21.1 as well as 1.21.11 and 26.3; note any version that behaves differently.

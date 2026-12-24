@@ -1,11 +1,13 @@
 # Disconnected World
 
 Fabric mod (server side; unmodified clients can join) that turns the generated Minecraft world into floating
-islands stacked in three dimensions. Supports Minecraft 1.21.11 and 26.3, single-player and dedicated servers.
+islands stacked in three dimensions. Supports Minecraft 1.20.1, 1.21.1, 1.21.11 and 26.3, single-player and dedicated servers (see
+[COMPATIBILITY.md](COMPATIBILITY.md)).
 
 ## Install
 
-1. Install Fabric Loader 0.17+ and the matching Fabric API (0.141.7+1.21.11 or 0.169.0+26.3).
+1. Install Fabric Loader 0.17+ and the matching Fabric API (0.92.13+1.20.1, 0.116.19+1.21.1, 0.141.7+1.21.11 or
+   0.169.0+26.3). Java 17 for 1.20.1, 21 for 1.21.1 and 1.21.11, 25 for 26.3.
 2. Put `disconnected-world-mc<version>-0.1.0.jar` in `mods/`. Jars are built into `dist/` (see `dist/SHA256SUMS`).
 3. Create a **new** world. The island layout is frozen per world when it is first created.
 
@@ -33,27 +35,40 @@ Settings and commands: see [CONFIGURATION.md](CONFIGURATION.md). Commands (permi
 
 ## Build and test
 
-    ./gw.ps1 :core:test -Pmc=1.21.11,26.3
-    ./gw.ps1 :mc1.21.11:build :mc26.3:build -Pmc=1.21.11,26.3
+    ./gw.ps1 :core:test -Pmc=1.20.1,1.21.1,1.21.11,26.3
+    ./gw.ps1 :mc1.20.1:build :mc1.21.1:build :mc1.21.11:build :mc26.3:build -Pmc=1.20.1,1.21.1,1.21.11,26.3
 
 Real-server checks (set `ACCEPT_MINECRAFT_EULA=true`, `DW_MEMORY=1500M`; they run on localhost):
 `tools/verify_islands.py`, `verify_progression.py`, `verify_spawn.py`, `verify_commands.py`,
 `verify_nether_persist.py`, `verify_structures.py`, `verify_multiplayer.py`, `verify_endgame.py`,
-`perf.py`, `perf_gen.py`. The multiplayer and endgame scripts use scripted bots (Mineflayer on 1.21.11, MCProtocolLib on
-26.3): this is automated client testing, not human gameplay. See [MANUAL_TEST.md](MANUAL_TEST.md) for the gameplay checklist.
+`perf.py`, `perf_gen.py`. The multiplayer and endgame scripts use scripted bots (Mineflayer on 1.20.1, 1.21.1 and 1.21.11,
+MCProtocolLib on 26.3): this is automated client testing, not human gameplay. See [MANUAL_TEST.md](MANUAL_TEST.md) for the gameplay checklist.
 
 ## Measured (automated; scripted clients, not human play)
 
 Rebuilt JARs are in `dist/` (git-ignored; SHA-256 in `dist/SHA256SUMS`).
 
-| Check | 1.21.11 | 26.3 |
-| --- | --- | --- |
-| Island layout vs computed boxes (`verify_islands`, seeds 8675309, 424242, -77) | pass | pass (8675309, 424242) |
-| Structures: block entities on matching blocks, loot tables kept, 0 errors (`verify_structures`, seed 8675309) | pass, 40 BEs, 17 loot | pass, 46 BEs, 17 loot |
-| 3 bots: join on the spawn island, explore, bridge, break, reconnect, restart (`verify_multiplayer`) | 18/18 | 18/18 |
-| Stronghold, 12 Eyes, End, dragon, exit portal, gateway to outer islands (`verify_endgame`) | 14/14 | 14/14 |
-| Nether islands match layout, bridge and chest survive restart | pass | pass |
-| Spawn safety | 6 seeds | 3 seeds |
+| Check | 1.20.1 | 1.21.1 | 1.21.11 | 26.3 |
+| --- | --- | --- | --- | --- |
+| Core unit tests | pass | pass | pass | pass |
+| Island layout vs computed boxes, no terrain outside boxes (`verify_islands`, seed 424242) | pass | pass | pass | pass |
+| Structures: block entities on matching blocks, loot kept, 0 errors (`verify_structures`, seed 8675309) | pass, 29 BEs | pass, 42 BEs | pass | pass |
+| 3 bots: join on the spawn island, explore, bridge, break, reconnect, restart (`verify_multiplayer`) | 18/18 | 17/17 and 1 skipped (a) | 18/18 | 18/18 |
+| Stronghold, 12 Eyes, End, dragon, exit portal, gateway to outer islands (`verify_endgame`) | 14/14 | 14/14 | 14/14 | 14/14 |
+| Nether islands match layout, bridge and chest survive restart | pass | pass | pass | pass |
+| Progression (`verify_progression`) | pass | pass | pass | pass |
+| Spawn safety (`verify_spawn`, seeds 8675309 and -77) | pass | pass | pass (b) | pass |
+| Admin commands and layout lock (`verify_commands`) | pass | pass | pass | pass |
+
+(a) The Mineflayer 1.21.1 client cannot parse one packet a fresh client receives after a server restart; it fails the same
+way on a plain Fabric server without this mod, so that single check is skipped on 1.21.1. The server side of restart
+persistence is still checked there.
+(b) On seed -77 the 1.21.11 ocean around spawn leaves no safe surface island, so the spawn goes to a safe island of another
+category.
+
+Generation timing, seed -77, 144 forceloaded chunks, one round on a loaded machine (wall s / CPU s): 1.21.1 vanilla
+27.4 / 107, mod 30.8-35.8 / 108-135; 1.20.1 vanilla 21.2 / 89, mod 33.0-48.1 / 119-170. Timings on this machine vary by
+20 percent or more, so treat them as rough.
 
 Timing, 144 forceloaded chunks, seed -77, three rounds each: vanilla 19-23 s wall and 101-113 s CPU; mod with spawn
 search off 28-38 s wall and 110-144 s CPU. The mod's own chunk pass averages about 4 ms per chunk, so most of the
