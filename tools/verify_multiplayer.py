@@ -134,7 +134,11 @@ try:
     bots["Dave"] = Bot("Dave", server, timeout=120)
     server.command(f"tp Dave {px} {py + 1} {pz}")
     settle(8)
-    seen = [bots["Dave"].block(p) for p in placed[:2]]
+    for _ in range(12):
+        seen = [bots["Dave"].block(p) for p in placed[:2]]
+        if all(seen):
+            break
+        time.sleep(5)
     check("a client joining after the restart sees the bridge", all(b and b["name"] == "cobblestone" for b in seen), seen)
 finally:
     for bot in bots.values():
