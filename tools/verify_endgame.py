@@ -33,7 +33,7 @@ def test(server, args):
 
 def count(server, selector):
     out = server.text(f"execute if entity {selector}")
-    match = re.search(r"Count: (\d+)", out)
+    match = re.search(r"count: (\d+)", out, re.I)
     return int(match[1]) if match else 0
 
 
