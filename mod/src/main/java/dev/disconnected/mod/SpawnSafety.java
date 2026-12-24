@@ -94,8 +94,10 @@ final class SpawnSafety {
         DisconnectedWorld.LOGGER.info("spawn search: {} candidate islands", islands.size());
         // First look only at chunks that are already loaded around the origin; load more only if that fails.
         BlockPos found = search(level, field, islands, false, System.nanoTime() + 5_000_000_000L);
-        if (found == null) {
-            found = search(level, field, islands, true, System.nanoTime() + TIME_BUDGET_NANOS);
+        // An ocean-heavy start can use up one slice of candidates, so keep going with the next slice.
+        for (int from = 0; found == null && from < islands.size(); from += MAX_ISLANDS) {
+            List<Island> slice = islands.subList(from, Math.min(islands.size(), from + MAX_ISLANDS));
+            found = search(level, field, slice, true, System.nanoTime() + TIME_BUDGET_NANOS);
         }
         if (found == null) {
             DisconnectedWorld.LOGGER.info("spawn search rejections: {}", REASONS);
