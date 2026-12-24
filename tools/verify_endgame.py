@@ -67,6 +67,7 @@ try:
     time.sleep(5)
     server.command("gamemode survival Alice")
     server.command("effect give Alice minecraft:fire_resistance 999 0 true")
+    server.command("effect give Alice minecraft:resistance 999 4 true")
     server.command(f"tp Alice {cx + 3} {fy + 1} {cz}")
     server.command("give Alice minecraft:ender_eye 12")
     for _ in range(10):
