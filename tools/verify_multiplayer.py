@@ -139,6 +139,8 @@ try:
         if all(seen):
             break
         time.sleep(5)
+    if not all(seen):
+        print("Dave events:", bots["Dave"].events[-15:])
     check("a client joining after the restart sees the bridge", all(b and b["name"] == "cobblestone" for b in seen), seen)
 finally:
     for bot in bots.values():

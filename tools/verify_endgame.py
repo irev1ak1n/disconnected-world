@@ -98,6 +98,7 @@ try:
     check("the End portal activated", portal)
 
     # stand-in for stepping into the portal: arrive on the vanilla platform position
+    server.command("gamemode creative Alice")
     server.command("execute in minecraft:the_end run forceload add -96 -96 96 96")
     time.sleep(15)
     server.command("execute in minecraft:the_end run fill 98 48 -2 102 48 2 minecraft:obsidian")
