@@ -84,6 +84,8 @@ try:
                 if "ender_eye" not in alice.state()["items"]:
                     server.command("give Alice minecraft:ender_eye 12")
                     time.sleep(3)
+                server.command(f"tp Alice {f[0] + 0.5} {f[1] + 1} {f[2] + 0.5}")
+                time.sleep(0.5)
                 alice.call("equip", item="ender_eye")
                 alice.call("activate", pos=list(f))
             except Exception as e:
