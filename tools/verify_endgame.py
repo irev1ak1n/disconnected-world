@@ -102,6 +102,10 @@ try:
     server.command("execute in minecraft:the_end run fill 98 48 -2 102 48 2 minecraft:obsidian")
     server.command("execute in minecraft:the_end run tp Alice 100 49 0")
     time.sleep(40)
+    for _ in range(18):
+        if count(server, "@e[type=minecraft:ender_dragon]") == 1 and count(server, "@e[type=minecraft:end_crystal]") >= 10:
+            break
+        time.sleep(10)
     check("Alice is in the End", "the_end" in dimension(server, "Alice"), dimension(server, "Alice"))
     dragons = count(server, "@e[type=minecraft:ender_dragon]")
     crystals = count(server, "@e[type=minecraft:end_crystal]")

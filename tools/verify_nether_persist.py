@@ -23,7 +23,8 @@ try:
     server.command("execute in minecraft:overworld run fill 0 300 0 12 300 0 minecraft:bricks")
     server.command("execute in minecraft:overworld run setblock 0 301 0 minecraft:chest")
     server.command("execute in minecraft:overworld run data modify block 0 301 0 Items set value "
-                   "[{Slot:0b,id:\"minecraft:diamond\",count:3}]")
+                   ("[{Slot:0b,id:\"minecraft:diamond\",Count:3b}]" if VERSION == "1.20.1" else
+                    "[{Slot:0b,id:\"minecraft:diamond\",count:3}]"))
     server.command("save-all flush", 300)
     server.stop()
     server.start()
