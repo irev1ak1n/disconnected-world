@@ -36,7 +36,7 @@ public final class Protection {
     }
 
     static boolean insideEndArena(ServerLevel level, int x, int z) {
-        return level.dimension().identifier().toString().equals("minecraft:the_end")
+        return Compat.dimensionId(level).equals("minecraft:the_end")
                 && (long) x * x + (long) z * z <= (long) DisconnectedWorld.settings().endRadius() * DisconnectedWorld.settings().endRadius();
     }
 }

@@ -220,7 +220,7 @@ public final class ChunkProcessor {
             out.put(pending.getKey(), pending.getValue().copy());
         }
         for (BlockPos pos : new ArrayList<>(proto.getBlockEntities().keySet())) {
-            CompoundTag tag = proto.getBlockEntityNbtForSaving(pos, level.registryAccess());
+            CompoundTag tag = BlockEntityCompat.save(proto, pos, level);
             if (tag != null) {
                 out.put(pos, tag);
             }
@@ -272,12 +272,12 @@ public final class ChunkProcessor {
         List<CompoundTag> extra = new ArrayList<>();
         while (it.hasNext()) {
             CompoundTag tag = it.next();
-            ListTag pos = tag.getListOrEmpty("Pos");
+            ListTag pos = NbtCompat.list(tag, "Pos");
             if (pos.size() < 3) {
                 continue;
             }
-            double y = pos.getDoubleOr(1, 0);
-            int column = ((int) Math.floor(pos.getDoubleOr(2, 0)) & 15) << 4 | ((int) Math.floor(pos.getDoubleOr(0, 0)) & 15);
+            double y = NbtCompat.number(pos, 1);
+            int column = ((int) Math.floor(NbtCompat.number(pos, 2)) & 15) << 4 | ((int) Math.floor(NbtCompat.number(pos, 0)) & 15);
             if (!touched[column]) {
                 continue;
             }
@@ -294,12 +294,14 @@ public final class ChunkProcessor {
                 int shift = dest - src;
                 pos.set(1, DoubleTag.valueOf(y + shift));
                 // Item frames, paintings and leashes also store the block they hang on.
-                tag.getIntArray("block_pos").ifPresent(p -> {
-                    if (p.length == 3) {
-                        tag.putIntArray("block_pos", new int[]{p[0], p[1] + shift, p[2]});
-                    }
-                });
-                tag.getInt("TileY").ifPresent(t -> tag.putInt("TileY", t + shift));
+                int[] p = NbtCompat.ints(tag, "block_pos");
+                if (p != null && p.length == 3) {
+                    tag.putIntArray("block_pos", new int[]{p[0], p[1] + shift, p[2]});
+                }
+                Integer tileY = NbtCompat.intOrNull(tag, "TileY");
+                if (tileY != null) {
+                    tag.putInt("TileY", tileY + shift);
+                }
             }
         }
         for (CompoundTag tag : extra) {

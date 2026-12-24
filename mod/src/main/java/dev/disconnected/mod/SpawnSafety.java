@@ -68,7 +68,7 @@ final class SpawnSafety {
             return;
         }
         MinecraftServer server = level.getServer();
-        BlockPos spawn = server.getRespawnData().pos();
+        BlockPos spawn = SpawnCompat.spawn(server);
         // Vanilla drops new players on the topmost island over the spawn column, which may be unsafe.
         if (player.blockPosition().distSqr(spawn) < 9) {
             return;
@@ -77,12 +77,11 @@ final class SpawnSafety {
                 player.blockPosition().toShortString());
         // The player is not fully in the world while the join event runs, so wait for the next server task.
         ServerLevel overworld = server.overworld();
-        server.execute(() -> player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
-                java.util.Set.of(), player.getYRot(), player.getXRot(), true));
+        server.execute(() -> SpawnCompat.teleport(player, overworld, spawn));
     }
 
     static BlockPos find(ServerLevel level) {
-        IslandField field = DisconnectedWorld.field(level, level.getMinY(), level.getMinY() + level.getHeight());
+        IslandField field = DisconnectedWorld.field(level, ChunkCompat.minY(level), ChunkCompat.minY(level) + level.getHeight());
         List<Island> islands = new ArrayList<>();
         for (Island island : field.inArea(-SEARCH_RADIUS, -SEARCH_RADIUS, SEARCH_RADIUS, SEARCH_RADIUS)) {
             if (island.width() >= 10 && island.length() >= 10) {

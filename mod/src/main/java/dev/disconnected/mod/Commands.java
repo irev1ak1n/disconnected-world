@@ -70,7 +70,7 @@ final class Commands {
     }
 
     private static IslandField field(ServerLevel level) {
-        return DisconnectedWorld.field(level, level.getMinY(), level.getMinY() + level.getHeight());
+        return DisconnectedWorld.field(level, ChunkCompat.minY(level), ChunkCompat.minY(level) + level.getHeight());
     }
 
     // Original terrain band the island copies: surface near sea level, underground above 0, deep below.
@@ -108,7 +108,7 @@ final class Commands {
                 island.minY(), island.maxY() - 1, island.minZ(), island.maxZ() - 1, island.width(), island.thickness(),
                 island.length(), category(island), island.minY() - island.lift(), island.maxY() - island.lift() - 1,
                 island.lift(), field.config().shape(),
-                level.getBiome(pos).unwrapKey().map(k -> k.identifier().toString()).orElse("unknown"),
+                level.getBiome(pos).unwrapKey().map(Compat::keyId).orElse("unknown"),
                 DisconnectedWorld.settings().protection() ? "on" : "off"));
     }
 

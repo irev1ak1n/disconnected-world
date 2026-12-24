@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.resources.ResourceKey;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 
@@ -21,6 +22,10 @@ final class Compat {
 
     static String dimensionId(ServerLevel level) {
         return level.dimension().identifier().toString();
+    }
+
+    static String keyId(ResourceKey<?> key) {
+        return key.identifier().toString();
     }
 
     static Predicate<CommandSourceStack> requires(IntSupplier level) {

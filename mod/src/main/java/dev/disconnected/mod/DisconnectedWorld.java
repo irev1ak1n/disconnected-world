@@ -92,7 +92,7 @@ public final class DisconnectedWorld implements ModInitializer {
 
     /** One field per dimension and world seed; the layout is a pure function of both. */
     public static IslandField field(ServerLevel level, int minY, int maxY) {
-        String dim = level.dimension().identifier().toString();
+        String dim = Compat.dimensionId(level);
         Settings s = settings;
         long seed = s.customSeed() != 0 ? s.customSeed() : level.getSeed();
         return FIELDS.computeIfAbsent(dim + "@" + seed, k -> new IslandField(s.layout(), seed, dim, minY, maxY));
