@@ -66,7 +66,7 @@ class Bot:
             if reply["id"] == self._next:
                 if "error" in reply:
                     raise RuntimeError(f"{op}: {reply['error']}")
-                return reply["result"]
+                return reply.get("result")
 
     def state(self):
         return self.call("state")

@@ -121,6 +121,8 @@ try:
     # a marker next to the world spawn, to be seen by a client that joins after the restart
     sx, sy, sz = map(int, (server.dir / "world" / "disconnectedworld-spawn.txt").read_text().split())
     marker = (sx + 2, sy + 1, sz)
+    server.command(f"forceload add {marker[0]} {marker[2]}")
+    settle(3)
     server.command(f"setblock {marker[0]} {marker[1]} {marker[2]} minecraft:gold_block")
     server.command("save-all flush", 300)
     for bot in bots.values():
@@ -136,6 +138,16 @@ try:
     check("bridge blocks survive a server restart", all(still), still)
     server.command(f"tp Alice {px} {py} {pz}") if False else None
     bots["Dave"] = Bot("Dave", server, timeout=120)
+    # a new player arrives at the spawn, so look there before moving on to the far bridge
+    held = "Test passed" in server.text(f"execute if block {marker[0]} {marker[1]} {marker[2]} minecraft:gold_block")
+    check("a block placed near the spawn survives the restart", held)
+    near = None
+    for _ in range(6):
+        near = bots["Dave"].block(list(marker))
+        if near and near["name"] == "gold_block":
+            break
+        time.sleep(5)
+    check("a client joining after the restart sees a block placed near the spawn", bool(near) and near["name"] == "gold_block", near)
     server.command(f"tp Dave {px} {py + 1} {pz}")
     settle(8)
     for _ in range(12):
@@ -143,13 +155,6 @@ try:
         if all(seen):
             break
         time.sleep(5)
-    near = None
-    for _ in range(6):
-        near = bots["Dave"].block(list(marker))
-        if near:
-            break
-        time.sleep(5)
-    check("a client joining after the restart sees a block placed near the spawn", bool(near) and near["name"] == "gold_block", near)
     # Mineflayer 1.21.1 cannot parse some chunk packets a fresh client gets after a restart, even on a vanilla Fabric server.
     broken = any("PartialReadError" in e.get("text", "") for e in bots["Dave"].events)
     if not all(seen) and broken and VERSION == "1.21.1":
