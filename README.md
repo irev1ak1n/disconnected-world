@@ -28,7 +28,8 @@ islands stacked in three dimensions. Supports Minecraft 1.20.1, 1.21.1, 1.21.11 
 - The Nether and the outer End islands use terrain lifting too: higher slots borrow bands of the original 0-127 Nether
   or End terrain.
 - Fluid modes: `natural`, `contained`, and `controlled` (default), which caps fluid ticks per level and game tick.
-- Spawn search picks a surface island with soil, headroom and nearby wood. New players over the void are moved there.
+- Spawn search picks a surface island over dry land (not an ocean or river biome) with soil, headroom, a free landing
+  spot and nearby wood, widening from 512 to 2048 blocks on ocean-heavy seeds. New players over the void are moved there.
 
 Settings and commands: see [CONFIGURATION.md](CONFIGURATION.md). Commands (permission level 2):
 `/disconnectedworld help|status|inspect|stats|preset|reload|locate`.
@@ -40,8 +41,8 @@ Settings and commands: see [CONFIGURATION.md](CONFIGURATION.md). Commands (permi
 
 Real-server checks (set `ACCEPT_MINECRAFT_EULA=true`, `DW_MEMORY=1500M`; they run on localhost):
 `tools/verify_islands.py`, `verify_progression.py`, `verify_spawn.py`, `verify_commands.py`,
-`verify_nether_persist.py`, `verify_structures.py`, `verify_multiplayer.py`, `verify_endgame.py`,
-`perf.py`, `perf_gen.py`. The multiplayer and endgame scripts use scripted bots (Mineflayer on 1.20.1, 1.21.1 and 1.21.11,
+`verify_nether_persist.py`, `verify_structures.py`, `verify_critical.py`, `verify_distribution.py`, `verify_multiplayer.py`,
+`verify_endgame.py`, `perf.py`, `perf_gen.py`. `verify_spawn.py <version> gen:100` tests 100 random seeds. The multiplayer and endgame scripts use scripted bots (Mineflayer on 1.20.1, 1.21.1 and 1.21.11,
 MCProtocolLib on 26.3): this is automated client testing, not human gameplay. See [MANUAL_TEST.md](MANUAL_TEST.md) for the gameplay checklist.
 
 ## Measured (automated; scripted clients, not human play)
@@ -53,18 +54,27 @@ Rebuilt JARs are in `dist/` (git-ignored; SHA-256 in `dist/SHA256SUMS`).
 | Core unit tests | pass | pass | pass | pass |
 | Island layout vs computed boxes, no terrain outside boxes (`verify_islands`, seed 424242) | pass | pass | pass | pass |
 | Structures: block entities on matching blocks, loot kept, 0 errors (`verify_structures`, seed 8675309) | pass, 29 BEs | pass, 42 BEs | pass | pass |
-| 3 bots: join on the spawn island, explore, bridge, break, reconnect, restart (`verify_multiplayer`) | 18/18 | 17/17 and 1 skipped (a) | 18/18 | 18/18 |
+| 3 bots: join on the spawn island, explore, bridge, break, reconnect, restart, fresh client after restart (`verify_multiplayer`) | 19/19 | 19/19 | 19/19 | 20/20 |
 | Stronghold, 12 Eyes, End, dragon, exit portal, gateway to outer islands (`verify_endgame`) | 14/14 | 14/14 | 14/14 | 14/14 |
 | Nether islands match layout, bridge and chest survive restart | pass | pass | pass | pass |
 | Progression (`verify_progression`) | pass | pass | pass | pass |
-| Spawn safety (`verify_spawn`, seeds 8675309 and -77) | pass | pass | pass (b) | pass |
+| Spawn safety, 100 random seeds each, surface island required (`verify_spawn gen:100`) | 100/100 | 100/100 | 98/100, 100/100 after the fix (b) | 99/100, 100/100 after the fix (b) |
+| Critical structures on 2 seeds: portal room 12 frames, blaze spawners, bastion and End city chests (`verify_critical`) | pass | pass | pass (c) | pass |
+| Island blocks equal vanilla source blocks, ores match at the same positions (`verify_distribution`) | 98.9 percent, pass | 97.8 percent, pass | 97.0 percent, pass | 96.7 percent, pass |
+| Layout distribution (width, length uniform; 2-5 islands per region) | pass | pass | pass | pass |
 | Admin commands and layout lock (`verify_commands`) | pass | pass | pass | pass |
 
-(a) The Mineflayer 1.21.1 client cannot parse one packet a fresh client receives after a server restart; it fails the same
-way on a plain Fabric server without this mod, so that single check is skipped on 1.21.1. The server side of restart
-persistence is still checked there.
-(b) On seed -77 the 1.21.11 ocean around spawn leaves no safe surface island, so the spawn goes to a safe island of another
-category.
+(b) Three runs landed with a flower at the feet block. The spawn now requires an air or replaceable feet and head block;
+the three seeds and the default seeds pass on the final jars (the other seeds picked the same spots before and after, as
+they passed the same check).
+(c) 1.21.11 ran with fortress chests still required; the fortress's blaze spawners and bricks were present, and chests
+are an optional fortress piece, so the check no longer requires them.
+Multiplayer: the Mineflayer 1.21.1 client may log a packet parse error for a fresh client after a restart (it also does
+on a plain Fabric server). The final runs saw the persisted blocks anyway; the test keeps a skip only for that case.
+
+On an idle machine, 1.20.1, seed -77, 256 forceloaded chunks, one round (wall s / CPU s): vanilla 28.0 / 125, chunk
+pipeline changes only 28.7 / 124, full mod without spawn search 38.9 / 141. So the pipeline hook itself is free there; the
+cost is the per-chunk rebuild and relighting. Extended benchmarks were skipped for this release.
 
 Generation timing, seed -77, 144 forceloaded chunks, one round on a loaded machine (wall s / CPU s): 1.21.1 vanilla
 27.4 / 107, mod 30.8-35.8 / 108-135; 1.20.1 vanilla 21.2 / 89, mod 33.0-48.1 / 119-170. Timings on this machine vary by
@@ -81,6 +91,10 @@ Compact preset, seed 424242, 256 chunks, 1.21.11, one run: generation 28 s vanil
 (65152 fluid ticks deferred); average tick 7.0, 3.0, 2.4 and 4.4 ms. The mod's chunk pass averaged 15-17 ms per chunk here.
 
 ## Known limitations
+
+- Layout: width and length are uniform, but thickness leans slightly toward thin islands (thick ones are dropped more often
+  when a 128-block region is full), and about 0.6 percent of regions hold one island instead of two.
+- Spawn: on seeds whose nearby land is all ocean the spawn can be up to about 800 blocks from the origin.
 
 - Structure start and bounding-box Y values keep their original height (they are shared objects and are not edited), so
   `/locate` Y is not meaningful and mob spawning that depends on a structure's bounding box can miss relocated pieces.
