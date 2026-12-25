@@ -19,7 +19,7 @@ else:
 results = []
 for index, seed in enumerate(SEEDS):
     begun = time.time()
-    server = Server(f"verify-{VERSION}-spawn", VERSION, port=int(os.environ.get("DW_PORT", "25620")), properties={"level-seed": seed}).setup()
+    server = Server(f"verify-{VERSION}-spawn", VERSION, port=int(os.environ.get("DW_PORT", "25620")), properties={"level-seed": seed, "sync-chunk-writes": "false", "view-distance": "3"}).setup()
     try:
         server.start()
         try:
@@ -44,7 +44,8 @@ for index, seed in enumerate(SEEDS):
         results.append((seed, "ok" if ok else f"bad feet={feet_air} head={head_air} groundAir={ground_air} surface={surface} {inspect}"))
         print(seed, (x, y, z), "dist", int((x * x + z * z) ** 0.5), f"{time.time() - begun:.0f}s", inspect, flush=True)
     finally:
-        server.stop()
+        # nothing here needs the world saved, and a clean stop costs a lot of time per seed
+        server.kill()
 bad = [r for r in results if not r[1].startswith("ok")]
 print(results)
 print("RESULT", "PASS" if not bad else "FAIL")
