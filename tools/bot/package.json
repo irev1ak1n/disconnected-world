@@ -3,6 +3,7 @@
   "private": true,
   "description": "Headless protocol client used by the integration tests",
   "dependencies": {
-    "mineflayer": "^4.39.0"
+    "mineflayer": "^4.39.1",
+    "minecraft-data": "3.120.0"
   }
 }

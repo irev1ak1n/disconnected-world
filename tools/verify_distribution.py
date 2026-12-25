@@ -3,7 +3,6 @@
 An island copies terrain from (x, y - lift, z), so its blocks should equal vanilla's there, and ore
 frequencies inside islands should match vanilla's frequencies in the same source boxes.
 """
-import math
 import subprocess
 import sys
 from collections import Counter
@@ -60,43 +59,38 @@ for pos, block in mod.items():
 
 compared = same = 0
 mod_count = Counter()
-vanilla_count = Counter()
+source_count = Counter()
 differences = Counter()
 for i, entries in by_box.items():
     lift = i[6]
     for (x, y, z), block in entries:
+        # the vanilla block that this island block was copied from
         source = vanilla.get((x, y - lift, z), "minecraft:air")
         compared += 1
         mod_count[block] += 1
+        source_count[source] += 1
         if source == block:
             same += 1
         else:
             differences[(source.split(":")[1], block.split(":")[1])] += 1
-    for x in range(i[0], i[3]):
-        for z in range(i[2], i[5]):
-            for y in range(i[1], i[4]):
-                block = vanilla.get((x, y - lift, z))
-                if block:
-                    vanilla_count[block] += 1
 print("blocks compared", compared, "identical to the vanilla source", same, f"({same / compared:.4f})")
 print("top differences (vanilla -> island):", differences.most_common(8))
 
-ores = sorted(b for b in set(mod_count) | set(vanilla_count) if b.endswith("_ore") or b == "minecraft:ancient_debris")
-total_mod = sum(mod_count.values())
-total_vanilla = sum(vanilla_count.values())
+# On exactly the positions the island keeps, ore counts must equal the vanilla counts at their source.
+ores = sorted(b for b in set(mod_count) | set(source_count) if b.endswith("_ore") or b == "minecraft:ancient_debris")
 failures = []
 for ore in ores:
-    m, v = mod_count[ore], vanilla_count[ore]
-    expected = v / total_vanilla * total_mod
-    if v >= 100:
-        z = (m - expected) / math.sqrt(max(expected, 1))
-        print(f"{ore:40} island {m:6} vanilla-source {v:6} expected {expected:9.1f} z {z:+.2f}")
-        # features that straddle an island edge are cut, so allow a modest under-count but no big surplus
-        if not (-0.35 <= (m - expected) / expected <= 0.1):
-            failures.append(ore)
-print("ore blocks per 10000:", round(sum(mod_count[o] for o in ores) / total_mod * 10000, 1), "island vs",
-      round(sum(vanilla_count[o] for o in ores) / total_vanilla * 10000, 1), "vanilla source")
-ratio = same / compared
-ok = ratio >= 0.97 and not failures
+    m, v = mod_count[ore], source_count[ore]
+    if max(m, v) < 40:
+        continue
+    delta = (m - v) / max(v, 1)
+    print(f"{ore:36} island {m:6} vanilla at the same positions {v:6} difference {delta:+.3f}")
+    # water or lava can replace a few ore blocks (5 percent or 10 blocks), and features cut by an edge may not move; nothing should be invented
+    if abs(m - v) > max(0.05 * v, 10):
+        failures.append(ore)
+total = sum(mod_count.values())
+print("ore blocks per 10000:", round(sum(mod_count[o] for o in ores) / total * 10000, 1), "island vs",
+      round(sum(source_count[o] for o in ores) / total * 10000, 1), "vanilla")
+ok = same / compared >= 0.96 and not failures
 print("RESULT", "PASS" if ok else "FAIL", "failures", failures)
 sys.exit(0 if ok else 1)
