@@ -220,7 +220,9 @@ final class SpawnSafety {
         BlockPos feet = ground.above();
         for (int i = 0; i < 2; i++) {
             BlockState state = level.getBlockState(feet.above(i));
-            if (!state.getCollisionShape(level, feet.above(i)).isEmpty() || !state.getFluidState().isEmpty()) {
+            // Flowers, berry bushes and webs have no collision, but players should not start inside them.
+            if (!state.getCollisionShape(level, feet.above(i)).isEmpty() || !state.getFluidState().isEmpty()
+                    || !(state.isAir() || state.canBeReplaced())) {
                 reject("headroom");
                 return null;
             }
