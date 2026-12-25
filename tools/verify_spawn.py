@@ -1,16 +1,25 @@
 """Real-server check: the chosen world spawn stands on solid ground with headroom, on an island."""
+import os
+import random
 import re
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from mcserver import Server
 
 VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.21.11"
-SEEDS = sys.argv[2].split(",") if len(sys.argv) > 2 else ["8675309", "1", "-77", "424242"]
+ARG = sys.argv[2] if len(sys.argv) > 2 else "8675309,1,-77,424242"
+if ARG.startswith("gen:"):
+    rng = random.Random(20261224)
+    SEEDS = [str(rng.randint(-2**62, 2**62)) for _ in range(int(ARG[4:]))]
+else:
+    SEEDS = ARG.split(",")
 results = []
 for index, seed in enumerate(SEEDS):
-    server = Server(f"verify-{VERSION}-spawn-{seed}", VERSION, port=25620 + index, properties={"level-seed": seed}).setup()
+    begun = time.time()
+    server = Server(f"verify-{VERSION}-spawn", VERSION, port=int(os.environ.get("DW_PORT", "25620")), properties={"level-seed": seed}).setup()
     try:
         server.start()
         try:
@@ -30,9 +39,10 @@ for index, seed in enumerate(SEEDS):
         ground_fluid = test(f"{x} {y - 1} {z} #minecraft:replaceable") if False else False
         inspect = server.text(f"execute in minecraft:overworld positioned {x} {y - 1} {z} run disconnectedworld inspect")
         ok = feet_air and head_air and not ground_air
-        note = "ok" if "category surface" in inspect else "ok (no surface island was safe; used another island)"
-        results.append((seed, note if ok else f"bad feet={feet_air} head={head_air} groundAir={ground_air} {inspect}"))
-        print(seed, (x, y, z), inspect)
+        surface = "category surface" in inspect
+        ok = ok and surface
+        results.append((seed, "ok" if ok else f"bad feet={feet_air} head={head_air} groundAir={ground_air} surface={surface} {inspect}"))
+        print(seed, (x, y, z), "dist", int((x * x + z * z) ** 0.5), f"{time.time() - begun:.0f}s", inspect, flush=True)
     finally:
         server.stop()
 bad = [r for r in results if not r[1].startswith("ok")]

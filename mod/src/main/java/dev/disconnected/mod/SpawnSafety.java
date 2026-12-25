@@ -5,6 +5,7 @@ import dev.disconnected.core.IslandField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,6 +22,7 @@ import java.util.List;
 /** Picks the world spawn once, on a surface island with solid ground, headroom and nearby wood. */
 final class SpawnSafety {
     private static final int SEARCH_RADIUS = 512;
+    private static final int FAR_RADIUS = 2048;
     private static final int MAX_ISLANDS = 1200;
     private static final long TIME_BUDGET_NANOS = 30_000_000_000L;
 
@@ -82,25 +84,59 @@ final class SpawnSafety {
 
     static BlockPos find(ServerLevel level) {
         IslandField field = DisconnectedWorld.field(level, ChunkCompat.minY(level), ChunkCompat.minY(level) + level.getHeight());
-        List<Island> islands = new ArrayList<>();
-        for (Island island : field.inArea(-SEARCH_RADIUS, -SEARCH_RADIUS, SEARCH_RADIUS, SEARCH_RADIUS)) {
-            if (island.width() >= 10 && island.length() >= 10) {
-                islands.add(island);
-            }
+        // Dry surface islands near the origin first, then the same kind further out, then anything safe nearby.
+        BlockPos found = locate(level, field, SEARCH_RADIUS, 0, true);
+        if (found == null) {
+            found = locate(level, field, FAR_RADIUS, 0, false);
         }
-        // Surface islands first (they have trees and soil), then any island with safe ground.
-        islands.sort(Comparator.comparingInt((Island i) -> Commands.category(i).equals("surface") ? 0 : 1)
-                .thenComparingDouble(i -> sq((i.minX() + i.maxX()) / 2.0) + sq((i.minZ() + i.maxZ()) / 2.0)));
-        DisconnectedWorld.LOGGER.info("spawn search: {} candidate islands", islands.size());
-        // First look only at chunks that are already loaded around the origin; load more only if that fails.
-        BlockPos found = search(level, field, islands, false, System.nanoTime() + 5_000_000_000L);
-        // An ocean-heavy start can use up one slice of candidates, so keep going with the next slice.
-        for (int from = 0; found == null && from < islands.size(); from += MAX_ISLANDS) {
-            List<Island> slice = islands.subList(from, Math.min(islands.size(), from + MAX_ISLANDS));
-            found = search(level, field, slice, true, System.nanoTime() + TIME_BUDGET_NANOS);
+        if (found == null) {
+            found = locate(level, field, SEARCH_RADIUS, 2, false);
         }
         if (found == null) {
             DisconnectedWorld.LOGGER.info("spawn search rejections: {}", REASONS);
+        }
+        return found;
+    }
+
+    // Tier 0 is a surface island over dry land, 1 a surface island over water, 2 anything else.
+    private static int tier(ServerLevel level, Island island) {
+        if (!Commands.category(island).equals("surface")) {
+            return 2;
+        }
+        BlockPos middle = new BlockPos((island.minX() + island.maxX()) / 2, level.getSeaLevel() + 1,
+                (island.minZ() + island.maxZ()) / 2);
+        var biome = level.getBiome(middle);
+        return biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER) ? 1 : 0;
+    }
+
+    private static BlockPos locate(ServerLevel level, IslandField field, int radius, int maxTier,
+                                   boolean loadedFirst) {
+        record Candidate(Island island, int tier) {
+        }
+        List<Candidate> candidates = new ArrayList<>();
+        for (Island island : field.inArea(-radius, -radius, radius, radius)) {
+            if (island.width() >= 10 && island.length() >= 10) {
+                int tier = tier(level, island);
+                if (tier <= maxTier) {
+                    candidates.add(new Candidate(island, tier));
+                }
+            }
+        }
+        candidates.sort(Comparator.comparingInt(Candidate::tier).thenComparingDouble(
+                c -> sq((c.island().minX() + c.island().maxX()) / 2.0)
+                        + sq((c.island().minZ() + c.island().maxZ()) / 2.0)));
+        List<Island> islands = candidates.stream().map(Candidate::island).toList();
+        DisconnectedWorld.LOGGER.info("spawn search: {} candidate islands within {} blocks (tier <= {})",
+                islands.size(), radius, maxTier);
+        BlockPos found = null;
+        if (loadedFirst) {
+            // First look only at chunks that are already loaded around the origin.
+            found = search(level, field, islands, false, System.nanoTime() + 5_000_000_000L);
+        }
+        // A water-heavy start can use up one slice of candidates, so keep going with the next slice.
+        for (int from = 0; found == null && from < islands.size(); from += MAX_ISLANDS) {
+            List<Island> slice = islands.subList(from, Math.min(islands.size(), from + MAX_ISLANDS));
+            found = search(level, field, slice, true, System.nanoTime() + TIME_BUDGET_NANOS);
         }
         return found;
     }
