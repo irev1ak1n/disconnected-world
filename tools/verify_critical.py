@@ -1,6 +1,6 @@
 """Real-server check across seeds: the structures that progression depends on survive and stay usable.
 
-Stronghold portal room (12 frames and its spawner), Nether fortress (blaze spawner, bricks, chests),
+Stronghold portal room (12 frames and its spawner), Nether fortress (blaze spawner, bricks; chests are optional pieces),
 Bastion remnant (loot chests) and End city (purpur, chests) must exist whole where /locate says they are.
 """
 import re
@@ -19,7 +19,7 @@ TARGETS = [("minecraft:overworld", "minecraft:stronghold", 4),
            ("minecraft:the_nether", "minecraft:bastion_remnant", 4),
            ("minecraft:the_end", "minecraft:end_city", 3)]
 WANT = {"minecraft:stronghold": {"minecraft:end_portal_frame": 12, "minecraft:spawner": 1},
-        "minecraft:fortress": {"minecraft:nether_bricks": 150, "minecraft:spawner": 1, "minecraft:chest": 1},
+        "minecraft:fortress": {"minecraft:nether_bricks": 150, "minecraft:spawner": 1},
         "minecraft:bastion_remnant": {"minecraft:blackstone": 100, "minecraft:chest": 2},
         "minecraft:end_city": {"minecraft:purpur_block": 100, "minecraft:chest": 1}}
 failures = []
