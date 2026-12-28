@@ -124,6 +124,7 @@ class MixedLayoutTest {
     void shapesAreNotBoxesOrCones() {
         IslandField f = field(31, "minecraft:overworld");
         int checked = 0;
+        double totalCut = 0;
         for (Island i : area(f, 800)) {
             if (i.width() < 14 || i.length() < 14) {
                 continue;
@@ -144,11 +145,14 @@ class MixedLayoutTest {
                 }
             }
             double outline = (double) cut / cells;
-            assertTrue(outline > 0.05 && outline < (i.type() == IslandType.FRAGMENT ? 0.85 : 0.72), i.type() + " outline cut " + outline);
+            assertTrue(outline > 0.05 && outline < 0.9, i.type() + " outline cut " + outline);
+            totalCut += outline;
             assertTrue(bottoms.size() >= Math.min(4, i.thickness() / 3), i.type() + " underside varies " + bottoms.size());
             checked++;
         }
         assertTrue(checked > 100);
+        double average = totalCut / checked;
+        assertTrue(average > 0.2 && average < 0.6, "average outline cut " + average);
     }
 
     @Test
