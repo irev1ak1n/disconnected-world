@@ -9,7 +9,7 @@ class ConfigFileTest {
     void defaultTextIsValidClassic() {
         ConfigFile.Loaded l = ConfigFile.parse(ConfigFile.DEFAULT_TEXT);
         assertTrue(l.ok(), l.errors().toString());
-        assertEquals(IslandConfig.classic(), l.layout());
+        assertEquals(IslandConfig.varied(), l.layout());
     }
 
     @Test

@@ -8,6 +8,7 @@ public final class Presets {
 
     static {
         IslandConfig.Shape n = IslandConfig.Shape.NATURAL;
+        ALL.put("varied", IslandConfig.varied());
         ALL.put("classic_3d", IslandConfig.classic());
         ALL.put("compact", new IslandConfig(16, 40, 16, 40, 12, 40, 3, 8, 4, 12, 2, 5, -12, 12, 128, 1.0, n));
         ALL.put("extreme", new IslandConfig(6, 24, 6, 24, 6, 32, 12, 32, 12, 40, 2, 4, -12, 12, 128, 0.7, n));

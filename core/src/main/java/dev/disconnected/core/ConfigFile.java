@@ -13,7 +13,7 @@ import java.util.List;
 public final class ConfigFile {
     public static final String DEFAULT_TEXT = """
             {
-              "preset": "classic_3d",
+              "preset": "varied",
               "customSeed": 0,
               "progressionProtection": true,
               "endArenaRadius": 112,
@@ -21,17 +21,22 @@ public final class ConfigFile {
               "fluidMode": "controlled",
               "fluidBudget": 300,
               "island": {
-                "_comment": "Only used when preset is custom. Layout changes need a new world.",
-                "minWidth": 8, "maxWidth": 32,
-                "minLength": 8, "maxLength": 32,
-                "minThickness": 8, "maxThickness": 40,
+                "_comment": "Only used when preset is custom. Layout changes need a new world. Add a types block for the five varied island types.",
+                "minWidth": 6, "maxWidth": 96,
+                "minLength": 6, "maxLength": 96,
+                "minThickness": 6, "maxThickness": 64,
                 "minHGap": 4, "maxHGap": 16,
                 "minVGap": 6, "maxVGap": 24,
-                "minCount": 2, "maxCount": 5,
-                "minOffset": -12, "maxOffset": 12,
                 "regionHeight": 128,
                 "density": 1.0,
-                "shape": "natural"
+                "clusterFrequency": 1.0,
+                "types": {
+                  "organic":  {"enabled": true, "weight": 35, "minWidth": 14, "maxWidth": 40, "minLength": 14, "maxLength": 40, "minThickness": 12, "maxThickness": 36},
+                  "massive":  {"enabled": true, "weight": 10, "minWidth": 48, "maxWidth": 84, "minLength": 48, "maxLength": 84, "minThickness": 32, "maxThickness": 60},
+                  "fragment": {"enabled": true, "weight": 20, "minWidth": 6, "maxWidth": 48, "minLength": 6, "maxLength": 48, "minThickness": 6, "maxThickness": 20},
+                  "rugged":   {"enabled": true, "weight": 20, "minWidth": 22, "maxWidth": 52, "minLength": 22, "maxLength": 52, "minThickness": 26, "maxThickness": 50},
+                  "cluster":  {"enabled": true, "weight": 15, "minWidth": 56, "maxWidth": 92, "minLength": 56, "maxLength": 92, "minThickness": 8, "maxThickness": 24}
+                }
               }
             }
             """;
@@ -49,8 +54,8 @@ public final class ConfigFile {
 
     public static Loaded parse(String text) {
         List<String> errors = new ArrayList<>();
-        IslandConfig layout = IslandConfig.classic();
-        String preset = "classic_3d";
+        IslandConfig layout = IslandConfig.varied();
+        String preset = "varied";
         long seed = 0;
         boolean protection = true;
         int radius = 112;
@@ -97,7 +102,7 @@ public final class ConfigFile {
     }
 
     private static IslandConfig custom(JsonObject o) {
-        IslandConfig d = IslandConfig.classic();
+        IslandConfig d = o != null && o.has("types") ? IslandConfig.varied() : IslandConfig.classic();
         if (o == null) {
             return d;
         }
@@ -116,7 +121,80 @@ public final class ConfigFile {
                 num(o, "minCount", d.minCount()), num(o, "maxCount", d.maxCount()),
                 num(o, "minOffset", d.minOffset()), num(o, "maxOffset", d.maxOffset()),
                 num(o, "regionHeight", d.regionHeight()),
-                o.has("density") ? o.get("density").getAsDouble() : d.density(), shape);
+                o.has("density") ? o.get("density").getAsDouble() : d.density(), shape, mixOf(o, d.mix()));
+    }
+
+    private static Mix mixOf(JsonObject o, Mix fallback) {
+        if (fallback == null) {
+            return null;
+        }
+        Mix mix = fallback;
+        if (o.has("clusterFrequency")) {
+            mix = mix.withClusterFrequency(o.get("clusterFrequency").getAsDouble());
+        }
+        if (o.has("types")) {
+            JsonObject types = o.getAsJsonObject("types");
+            for (String key : types.keySet()) {
+                IslandType type = IslandType.byKey(key);
+                if (type == null) {
+                    throw new IllegalArgumentException("unknown island type '" + key + "'");
+                }
+                JsonObject t = types.getAsJsonObject(key);
+                TypeSettings d = mix.of(type);
+                mix = mix.with(type, new TypeSettings(
+                        !t.has("enabled") || t.get("enabled").getAsBoolean(),
+                        num(t, "weight", d.weight()),
+                        num(t, "minWidth", d.minWidth()), num(t, "maxWidth", d.maxWidth()),
+                        num(t, "minLength", d.minLength()), num(t, "maxLength", d.maxLength()),
+                        num(t, "minThickness", d.minThickness()), num(t, "maxThickness", d.maxThickness())));
+            }
+        }
+        return mix;
+    }
+
+    /** The island block of a config file that reproduces a layout exactly. */
+    public static JsonObject islandJson(IslandConfig c) {
+        JsonObject o = new JsonObject();
+        o.addProperty("minWidth", c.minWidth());
+        o.addProperty("maxWidth", c.maxWidth());
+        o.addProperty("minLength", c.minLength());
+        o.addProperty("maxLength", c.maxLength());
+        o.addProperty("minThickness", c.minThickness());
+        o.addProperty("maxThickness", c.maxThickness());
+        o.addProperty("minHGap", c.minHGap());
+        o.addProperty("maxHGap", c.maxHGap());
+        o.addProperty("minVGap", c.minVGap());
+        o.addProperty("maxVGap", c.maxVGap());
+        o.addProperty("regionHeight", c.regionHeight());
+        o.addProperty("density", c.density());
+        o.addProperty("shape", c.shape().name().toLowerCase());
+        if (c.mixed()) {
+            o.addProperty("clusterFrequency", c.mix().clusterFrequency());
+            JsonObject types = new JsonObject();
+            for (IslandType type : IslandType.values()) {
+                if (type == IslandType.LEGACY) {
+                    continue;
+                }
+                TypeSettings t = c.mix().of(type);
+                JsonObject e = new JsonObject();
+                e.addProperty("enabled", t.enabled());
+                e.addProperty("weight", t.weight());
+                e.addProperty("minWidth", t.minWidth());
+                e.addProperty("maxWidth", t.maxWidth());
+                e.addProperty("minLength", t.minLength());
+                e.addProperty("maxLength", t.maxLength());
+                e.addProperty("minThickness", t.minThickness());
+                e.addProperty("maxThickness", t.maxThickness());
+                types.add(type.key(), e);
+            }
+            o.add("types", types);
+        } else {
+            o.addProperty("minCount", c.minCount());
+            o.addProperty("maxCount", c.maxCount());
+            o.addProperty("minOffset", c.minOffset());
+            o.addProperty("maxOffset", c.maxOffset());
+        }
+        return o;
     }
 
     private static int num(JsonObject o, String key, int fallback) {

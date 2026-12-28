@@ -1,9 +1,9 @@
 package dev.disconnected.core;
 
-/** Axis-aligned bounding box plus identity; max values are exclusive. */
+/** Axis-aligned bounding box plus identity; max values are exclusive. Cluster members share a group id. */
 public record Island(long id, int cellX, int cellZ, int region, int index,
                      int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
-                     int lift) {
+                     int lift, IslandType type, long group) {
     /** Terrain at (x, y, z) is copied from (x, y - lift, z) of the original world. */
 
 

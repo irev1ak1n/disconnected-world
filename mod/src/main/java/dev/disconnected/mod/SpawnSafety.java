@@ -190,7 +190,7 @@ final class SpawnSafety {
         }
         level.getChunk(x >> 4, z >> 4);
         int bottom = field.columnBottom(island, x, z);
-        if (bottom < 0) {
+        if (bottom == IslandField.CUT) {
             reject("cut column");
             return null;
         }
