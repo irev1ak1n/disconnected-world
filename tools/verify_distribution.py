@@ -45,7 +45,7 @@ classes = str(ROOT / "core" / "build" / "classes" / "java" / "main")
 dump = subprocess.run([java, "-cp", classes, "dev.disconnected.core.IslandDump", SEED, "minecraft:overworld", "-64",
                        "320", str(-R * 16 - 64), str(-R * 16 - 64), str(R * 16 + 64), str(R * 16 + 64)],
                       capture_output=True, text=True, check=True).stdout.split("\n")
-islands = [tuple(map(int, line.split()[1:])) for line in dump if line.strip()]
+islands = [tuple(map(int, line.split()[1:8])) for line in dump if line.strip()]
 # only islands whose columns lie fully inside the generated area, away from the unloaded border
 inside = [i for i in islands if i[0] >= -R * 16 + 16 and i[3] <= R * 16 - 16 and i[2] >= -R * 16 + 16 and i[5] <= R * 16 - 16]
 print("islands used", len(inside), "of", len(islands))

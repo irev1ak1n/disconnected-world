@@ -14,10 +14,11 @@ public final class IslandDump {
         int z0 = Integer.parseInt(args[5]);
         int x1 = Integer.parseInt(args[6]);
         int z1 = Integer.parseInt(args[7]);
-        IslandField field = new IslandField(IslandConfig.classic(), seed, dim, minY, maxY);
+        IslandConfig config = args.length > 8 ? Presets.get(args[8]) : IslandConfig.varied();
+        IslandField field = new IslandField(config, seed, dim, minY, maxY);
         for (Island i : field.inArea(x0, z0, x1, z1)) {
             System.out.println(i.id() + " " + i.minX() + " " + i.minY() + " " + i.minZ() + " " + i.maxX() + " "
-                    + i.maxY() + " " + i.maxZ() + " " + i.lift());
+                    + i.maxY() + " " + i.maxZ() + " " + i.lift() + " " + i.type().key());
         }
     }
 }

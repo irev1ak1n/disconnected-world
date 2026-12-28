@@ -40,7 +40,7 @@ classes = str(Path(__file__).resolve().parent.parent / "core" / "build" / "class
 dump = subprocess.run([JAVA, "-cp", classes, "dev.disconnected.core.IslandDump", SEED, "minecraft:overworld",
                        "-64", "320", str(-R * 16 - 64), str(-R * 16 - 64), str(R * 16 + 64), str(R * 16 + 64)],
                       capture_output=True, text=True, check=True).stdout.split("\n")
-islands = [tuple(map(int, l.split()[1:])) for l in dump if l.strip()]
+islands = [tuple(map(int, l.split()[1:8])) for l in dump if l.strip()]
 print("expected islands in area", len(islands))
 
 solid = {p for p in solid if -R * 16 - 32 <= p[0] < R * 16 + 32 and -R * 16 - 32 <= p[2] < R * 16 + 32}

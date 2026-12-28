@@ -29,7 +29,7 @@ public final class DisconnectedWorld implements ModInitializer {
     }
 
     private static final ConcurrentHashMap<String, IslandField> FIELDS = new ConcurrentHashMap<>();
-    private static volatile Settings settings = new Settings(IslandConfig.classic(), 0, true, 112, true, "controlled", 300);
+    private static volatile Settings settings = new Settings(IslandConfig.varied(), 0, true, 112, true, "controlled", 300);
 
     @Override
     public void onInitialize() {

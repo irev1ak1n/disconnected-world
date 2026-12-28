@@ -47,7 +47,7 @@ classes = str(Path(__file__).resolve().parent.parent / "core" / "build" / "class
 dump = subprocess.run([JAVA, "-cp", classes, "dev.disconnected.core.IslandDump", SEED, "minecraft:the_nether", "0",
                        "256", str(-R * 16 - 64), str(-R * 16 - 64), str(R * 16 + 64), str(R * 16 + 64)],
                       capture_output=True, text=True, check=True).stdout.split("\n")
-islands = [tuple(map(int, l.split()[1:])) for l in dump if l.strip()]
+islands = [tuple(map(int, l.split()[1:8])) for l in dump if l.strip()]
 lo, hi = -R * 16 - 16, R * 16 + 16
 inner = {p: n for p, n in solid.items() if lo <= p[0] < hi and lo <= p[2] < hi}
 

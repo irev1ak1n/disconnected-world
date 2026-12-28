@@ -138,7 +138,7 @@ public final class IslandField {
                 int x0 = cellX * cfg.cellX() + padH + Hashing.range(Hashing.combine(ih, 3), 0, spanX);
                 int z0 = cellZ * cfg.cellZ() + padH + Hashing.range(Hashing.combine(ih, 4), 0, spanZ);
                 out.add(new Island(Hashing.mix(ih), cellX, cellZ, region, i, x0, bottom, z0, x0 + w, top, z0 + l,
-                        liftFor(ih, bottom, thick[i], 0.6f), IslandType.LEGACY, 0));
+                        liftFor(ih, bottom, thick[i], 0.6f, 0.5), IslandType.LEGACY, 0));
             }
         }
         return out.toArray(new Island[0]);
@@ -280,8 +280,16 @@ public final class IslandField {
             case ORGANIC, CLUSTER -> 0.55f;
             default -> 0.6f;
         };
+        // Share of islands that copy surface terrain; rugged and fragment islands lean towards stone.
+        double surface = switch (type) {
+            case MASSIVE -> 0.85;
+            case ORGANIC -> 0.75;
+            case CLUSTER -> 0.7;
+            case FRAGMENT -> 0.5;
+            default -> 0.4;
+        };
         return new Island(Hashing.mix(ih), cellX, cellZ, region, serial, b.x0(), b.y0(), b.z0(), b.x1(), b.y1(), b.z1(),
-                liftFor(ih, b.y0(), b.y1() - b.y0(), below), type, group);
+                liftFor(ih, b.y0(), b.y1() - b.y0(), below, surface), type, group);
     }
 
     /** A central island with smaller satellites around it, at slightly different heights. */
@@ -357,7 +365,7 @@ public final class IslandField {
      * place; higher slots borrow a band of original terrain so every elevation can hold real terrain.
      * Returns destination minus source Y.
      */
-    private int liftFor(long ih, int bottom, int thickness, float below) {
+    private int liftFor(long ih, int bottom, int thickness, float below, double surface) {
         long h = Hashing.combine(ih, 77);
         double kind = Hashing.unit(h);
         int src;
@@ -366,10 +374,10 @@ public final class IslandField {
                 if (bottom + thickness <= 56) {
                     return 0;
                 }
-                if (kind < 0.5) {
+                if (kind < surface) {
                     int anchor = Hashing.range(Hashing.combine(h, 1), 60, 76);
                     src = anchor - Math.round(thickness * below);
-                } else if (kind < 0.8) {
+                } else if (kind < surface + (1 - surface) * 0.6) {
                     src = Hashing.range(Hashing.combine(h, 2), 0, Math.max(0, 56 - thickness));
                 } else {
                     src = Hashing.range(Hashing.combine(h, 3), minY, Math.max(minY, -8 - thickness));
