@@ -4,12 +4,60 @@ One source tree builds one JAR per Minecraft version. Shared code lives in `core
 dependency) and `mod/` (generation, commands, protection). Differences between Minecraft releases sit in small
 per-version layers under `compat/`, chosen per version in [versions.json](versions.json).
 
-| Minecraft | Java | Fabric API (tested) | Mappings | Client used for bot tests |
+## Supported versions
+
+20 Minecraft versions are supported with 9 jars. One jar covers several versions when the game code it uses did not
+change between them. Each jar's `fabric.mod.json` declares a `minecraft` range, taken from the `range` field in
+[versions.json](versions.json), so Fabric Loader only loads a jar on the versions it was built for. The jar for each
+target is listed in [targets.json](targets.json).
+
+The Status column is filled in from the smoke test results; edit the last column of the table to update it.
+Values: `TBD` (not tested yet), `smoke` (server starts, world generates, join works), `full` (deeper checks passed),
+`fail` (known problem, see notes).
+
+| Minecraft | Java | Fabric API (tested) | Jar built for | Status |
 | --- | --- | --- | --- | --- |
-| 1.20.1 | 17 | 0.92.13+1.20.1 | Mojang official | Mineflayer |
-| 1.21.1 | 21 | 0.116.19+1.21.1 | Mojang official | Mineflayer |
-| 1.21.11 | 21 | 0.141.7+1.21.11 | Mojang official | Mineflayer |
-| 26.3 | 25 | 0.169.0+26.3 | none (unobfuscated) | MCProtocolLib |
+| 1.20 | 17 | 0.83.0+1.20 | `1.20.1` | TBD |
+| 1.20.1 | 17 | 0.92.13+1.20.1 | `1.20.1` | TBD |
+| 1.20.2 | 17 | 0.91.6+1.20.2 | `1.20.4` | TBD |
+| 1.20.3 | 17 | 0.91.1+1.20.3 | `1.20.4` | TBD |
+| 1.20.4 | 17 | 0.97.3+1.20.4 | `1.20.4` | TBD |
+| 1.20.5 | 21 | 0.97.8+1.20.5 | `1.20.6` | TBD |
+| 1.20.6 | 21 | 0.100.8+1.20.6 | `1.20.6` | TBD |
+| 1.21 | 21 | 0.102.0+1.21 | `1.21.1` | TBD |
+| 1.21.1 | 21 | 0.116.19+1.21.1 | `1.21.1` | TBD |
+| 1.21.2 | 21 | 0.106.1+1.21.2 | `1.21.4` | TBD |
+| 1.21.3 | 21 | 0.114.1+1.21.3 | `1.21.4` | TBD |
+| 1.21.4 | 21 | 0.119.4+1.21.4 | `1.21.4` | TBD |
+| 1.21.5 | 21 | 0.128.2+1.21.5 | `1.21.8` | TBD |
+| 1.21.6 | 21 | 0.128.2+1.21.6 | `1.21.8` | TBD |
+| 1.21.7 | 21 | 0.129.0+1.21.7 | `1.21.8` | TBD |
+| 1.21.8 | 21 | 0.136.1+1.21.8 | `1.21.8` | TBD |
+| 1.21.9 | 21 | 0.134.1+1.21.9 | `1.21.10` | TBD |
+| 1.21.10 | 21 | 0.138.4+1.21.10 | `1.21.10` | TBD |
+| 1.21.11 | 21 | 0.141.7+1.21.11 | `1.21.11` | TBD |
+| 26.3 | 25 | 0.169.0+26.3 | `26.3` | TBD |
+
+Jar file names are `disconnected-world-mc<jar>-0.1.0.jar`, for example `disconnected-world-mc1.21.4-0.1.0.jar`.
+
+### Jars and the versions they cover
+
+| Jar | Java | `minecraft` range in fabric.mod.json |
+| --- | --- | --- |
+| `1.20.1` | 17 | `>=1.20 <=1.20.1` |
+| `1.20.4` | 17 | `>=1.20.2 <=1.20.4` |
+| `1.20.6` | 21 | `>=1.20.5 <=1.20.6` |
+| `1.21.1` | 21 | `>=1.21 <=1.21.1` |
+| `1.21.4` | 21 | `>=1.21.2 <=1.21.4` |
+| `1.21.8` | 21 | `>=1.21.5 <=1.21.8` |
+| `1.21.10` | 21 | `>=1.21.9 <=1.21.10` |
+| `1.21.11` | 21 | `1.21.11` |
+| `26.3` | 25 | `26.3` |
+
+Run `python tools/make_dist.py` to copy the jars to `dist/`, write `dist/SHA256SUMS` and print this coverage table.
+
+Mappings are Mojang official on every version except 26.3, which is unobfuscated. Bot tests use Mineflayer, and
+MCProtocolLib on 26.3.
 
 Fabric Loader 0.17 or newer is required (tests ran on 0.20.1). The mod is server side: install it on the server, or in
 the integrated server of a single-player game. Clients do not need it.

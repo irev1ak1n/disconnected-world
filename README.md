@@ -1,15 +1,32 @@
 # Disconnected World
 
 Fabric mod (server side; unmodified clients can join) that turns the generated Minecraft world into floating
-islands stacked in three dimensions. Supports Minecraft 1.20.1, 1.21.1, 1.21.11 and 26.3, single-player and dedicated servers (see
+islands stacked in three dimensions. Supports 20 Minecraft versions from 1.20 to 26.3 with 9 jars, single-player and dedicated servers (see
 [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 ## Install
 
-1. Install Fabric Loader 0.17+ and the matching Fabric API (0.92.13+1.20.1, 0.116.19+1.21.1, 0.141.7+1.21.11 or
-   0.169.0+26.3). Java 17 for 1.20.1, 21 for 1.21.1 and 1.21.11, 25 for 26.3.
-2. Put `disconnected-world-mc<version>-0.1.0.jar` in `mods/`. Jars are built into `dist/` (see `dist/SHA256SUMS`).
+1. Install Fabric Loader 0.17+ and the Fabric API for your Minecraft version. Java 17 for 1.20-1.20.4, 21 for
+   1.20.5-1.21.11, 25 for 26.3.
+2. Put the matching `disconnected-world-mc<jar>-0.1.0.jar` in `mods/`. COMPATIBILITY.md lists which jar fits which
+   Minecraft version. Jars are collected in `dist/` by `python tools/make_dist.py` (see `dist/SHA256SUMS`).
 3. Create a **new** world. The island layout is frozen per world when it is first created.
+
+## Island types
+
+The default `varied` layout mixes five island types in one world:
+
+| Type | Share of islands | Look |
+| --- | --- | --- |
+| organic | 35% | Rounded natural islands, medium size |
+| massive | 10% | Large thick landmasses |
+| fragment | 20% | Small thin broken pieces |
+| rugged | 20% | Steep deep rock with cliffs, arches and caves |
+| cluster | 15% | Wide areas made of joined lobes |
+
+The shares are how often a type is picked, not how much volume it fills. In the Nether rugged is picked 1.5 times as
+often; in the End massive half as often and cluster 1.5 times as often. Types can be turned off, re-weighted and resized
+(see [CONFIGURATION.md](CONFIGURATION.md)). Old presets such as `classic_3d` still work and generate exactly as before.
 
 ## How it works
 
@@ -32,12 +49,25 @@ islands stacked in three dimensions. Supports Minecraft 1.20.1, 1.21.1, 1.21.11 
   spot and nearby wood, widening from 512 to 2048 blocks on ocean-heavy seeds. New players over the void are moved there.
 
 Settings and commands: see [CONFIGURATION.md](CONFIGURATION.md). Commands (permission level 2):
-`/disconnectedworld help|status|inspect|stats|preset|reload|locate`.
+`/disconnectedworld help|status|inspect|stats|preset|reload|types|config|locate`.
+
+- `types` shows the island types, weights and sizes in use.
+- `config show`, `config set <setting> <value>` and `config reset` edit the config for new worlds only; existing worlds
+  keep their frozen layout.
+- `locate [surface|underground|deep|organic|massive|fragment|rugged|cluster] [radius]` finds the nearest island of a
+  kind or a type.
+
+Release: see [CURSEFORGE.md](CURSEFORGE.md) for the upload steps (done by the project owner).
 
 ## Build and test
 
     ./gw.ps1 :core:test -Pmc=1.20.1,1.21.1,1.21.11,26.3
     ./gw.ps1 :mc1.20.1:build :mc1.21.1:build :mc1.21.11:build :mc26.3:build -Pmc=1.20.1,1.21.1,1.21.11,26.3
+    python tools/make_dist.py
+
+The nine jars are built from the versions in `versions.json` (1.20.1, 1.20.4, 1.20.6, 1.21.1, 1.21.4, 1.21.8, 1.21.10,
+1.21.11, 26.3). `tools/make_dist.py` copies them to `dist/`, writes `dist/SHA256SUMS` and prints which Minecraft
+versions each jar covers. `tools/smoke.py` starts a server per version for a quick check.
 
 Real-server checks (set `ACCEPT_MINECRAFT_EULA=true`, `DW_MEMORY=1500M`; they run on localhost):
 `tools/verify_islands.py`, `verify_progression.py`, `verify_spawn.py`, `verify_commands.py`,

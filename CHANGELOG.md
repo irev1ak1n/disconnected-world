@@ -2,6 +2,19 @@
 
 ## 0.1.0 (release candidate, not published)
 
+### Island overhaul
+- New default layout `varied` with five island types: organic, massive, fragment, rugged and cluster. Weights are
+  35, 10, 20, 20 and 15 percent of selections (selections, not volume). In the Nether rugged counts x1.5; in the End
+  massive counts x0.5 and cluster x1.5.
+- Natural shapes: rounded and uneven outlines, curved undersides, cliffs, arches and caves on rugged islands, joined
+  lobes on clusters.
+- Custom layouts: per type `enabled`, `weight` and size ranges, plus `density` (0-4), `clusterFrequency` and the gap
+  settings. See CONFIGURATION.md.
+- New commands: `/disconnectedworld types`, `config show`, `config set <setting> <value>`, `config reset`. `locate`
+  accepts an island type name. Config edits only apply to new worlds.
+- The layout stays frozen per world in `disconnectedworld-layout.txt`. Old presets (`classic_3d` and the others) behave
+  exactly as before, including that they never place an island whose bottom is below y=0. `varied` has no such limit.
+
 ### Spawn
 - The world spawn now prefers a surface island over dry land: the biome at the island centre must not be an ocean or
   river. If none exists within 512 blocks the search widens to 2048 blocks before it falls back to any safe island.
@@ -12,6 +25,7 @@
 
 ### Versions
 - Added Minecraft 1.20.1 and 1.21.1 next to 1.21.11 and 26.3, with feature parity (see COMPATIBILITY.md).
+- 20 Minecraft versions from 1.20 to 26.3 are targeted with 9 jars. Each jar declares the versions it runs on.
 
 ### Tests and tools
 - `IslandDistributionTest`: width and length are uniform over their range (chi-square), thickness covers its range with
