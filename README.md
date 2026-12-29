@@ -16,16 +16,35 @@ islands stacked in three dimensions. Supports 19 Minecraft versions (1.20.2 not 
 
 The default `varied` layout mixes five island types in one world:
 
-| Type | Share of islands | Look |
-| --- | --- | --- |
-| organic | 35% | Rounded natural islands, medium size |
-| massive | 10% | Large thick landmasses |
-| fragment | 20% | Small thin broken pieces |
-| rugged | 20% | Steep deep rock with cliffs, arches and caves |
-| cluster | 15% | Wide areas made of joined lobes |
+| Type | Share of islands | Width | Look |
+| --- | --- | --- | --- |
+| organic | 35% | 48-112 | Irregular outlines, hills, forests, rocky undersides. The base of the world |
+| massive | 20% | 120-256 | Whole landscapes with mountains, valleys, forests and caves |
+| fragment | 10% | 24-64 | Smaller broken-off pieces of land |
+| rugged | 20% | 64-144 | Cliffs, pillars, arches, caves and overhangs, big height changes |
+| cluster | 15% | 110-200 (whole group) | A big central island ringed by smaller ones at other heights |
 
-The shares are how often a type is picked, not how much volume it fills. In the Nether rugged is picked 1.5 times as
-often; in the End massive half as often and cluster 1.5 times as often. Types can be turned off, re-weighted and resized
+The shares are how often a type is picked, not how much volume it fills. In the Nether massive is picked 1.4 times and
+rugged 1.3 times as often; in the End massive 1.3 times, cluster 1.2 times and fragment 0.6 times as often.
+
+### How surface islands are built
+
+Worlds made with this version use layout version 2. The island outline and underside come from the layout, but the top
+is the real vanilla terrain of that spot, so hills, forests, rivers and biomes stay recognisable:
+
+1. The ground height of every column is found (trees, leaves and plants are not ground).
+2. The island keeps everything from the underside up to the top of the trees, so trees are always whole. The underside
+   depth is measured from the local surface, with bowls, lobes, wedges, terraces, arches and caves from the shape.
+3. Tall mountains are compressed above a limit instead of being cut flat.
+4. Trees too close to the outline are removed, and leaves without a trunk nearby go with them.
+5. Water is kept only in shallow ponds well inside the island whose banks hold it. Oceans and rivers become land of the
+   same seabed material, moving water is removed, and any fluid that borders open air is removed.
+6. In the End, columns with no vanilla ground get end stone terrain from the island's own relief. The Nether uses the
+   cavern floor as ground and ignores the roof.
+
+Layouts made before this change keep their old behaviour (they are stored as version 1 in the world).
+
+Types can be turned off, re-weighted and resized
 (see [CONFIGURATION.md](CONFIGURATION.md)). Old presets such as `classic_3d` still work and generate exactly as before.
 
 ## How it works

@@ -2,6 +2,17 @@
 
 ## 0.1.0 (release candidate, not published)
 
+### Terrain-aware islands (layout version 2)
+- Islands follow the real surface: complete trees, hills and biomes on top, underside measured from the surface.
+- New default sizes and shares: organic 35% (48-112), massive 20% (120-256), fragment 10% (24-64), rugged 20%
+  (64-144), cluster 15% (central island plus satellites).
+- No more floating oceans or lava seas: oceans and rivers become land, ponds stay only where banks hold them, moving
+  fluids and fluids next to open air are removed.
+- Trees near the outline are removed instead of cut. Tall mountains are compressed, not sliced.
+- End islands without vanilla ground get end stone terrain; the Nether builds on the cavern floor.
+- Not runtime-tested yet. Waterfalls, hanging vegetation and special Nether biome islands are not implemented.
+- Worlds with a stored version 1 layout keep generating the old way.
+
 ### Island overhaul
 - New default layout `varied` with five island types: organic, massive, fragment, rugged and cluster. Weights are
   35, 10, 20, 20 and 15 percent of selections (selections, not volume). In the Nether rugged counts x1.5; in the End

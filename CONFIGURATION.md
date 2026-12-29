@@ -32,19 +32,21 @@ old worlds do not change. The `varied` layout does not have this quirk.
 
 `varied` is the default. Every island is one of five types, picked by weight:
 
-| Type | Default weight | Size (width/length) | Thickness | Look |
+| Type | Default weight | Size (width/length) | Depth below the surface | Look |
 | --- | --- | --- | --- | --- |
-| `organic` | 35 | 14-40 | 12-36 | Rounded natural islands with a curved underside |
-| `massive` | 10 | 48-84 | 32-60 | Large, thick landmasses |
-| `fragment` | 20 | 6-48 | 6-20 | Small, thin, broken pieces |
-| `rugged` | 20 | 22-52 | 26-50 | Steep, deep, uneven rock with cliffs |
-| `cluster` | 15 | 56-92 | 8-24 | Wide areas made of several joined lobes |
+| `organic` | 35 | 48-112 | 14-34 | Irregular natural islands with hills and forests |
+| `massive` | 20 | 120-256 | 36-64 | Large landscapes with mountains and caves |
+| `fragment` | 10 | 24-64 | 10-22 | Smaller broken-off pieces |
+| `rugged` | 20 | 64-144 | 30-56 | Cliffs, arches, overhangs and caves |
+| `cluster` | 15 | 110-200 (whole group) | 14-30 | A central island with smaller islands around it |
 
-The weights are how often a type is *selected*, not how much volume it fills. A massive island is much bigger than a
-fragment, so it takes far more space than its 10 percent suggests. Weights do not need to add up to 100.
+Thickness is the depth of rock below the local surface. Room above it for hills and tree crowns is reserved
+automatically (24 blocks for organic, 44 massive, 18 fragment, 40 rugged, 26 cluster). The weights are how often a type
+is *selected*, not how much volume it fills. Weights do not need to add up to 100.
 
-Some dimensions adjust the weights: in the Nether `rugged` counts x1.5; in the End `massive` counts x0.5 and `cluster`
-counts x1.5. The `clusterFrequency` setting multiplies the weight of `cluster` in every dimension.
+Some dimensions adjust the weights: in the Nether `massive` counts x1.4 and `rugged` x1.3; in the End `massive` counts
+x1.3, `cluster` x1.2 and `fragment` x0.6. The `clusterFrequency` setting multiplies the weight of `cluster` everywhere.
+Worlds created before this change keep their stored version 1 layout and its old numbers.
 
 ## Custom layouts
 
