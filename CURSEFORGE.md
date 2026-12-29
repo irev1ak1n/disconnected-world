@@ -38,7 +38,7 @@ Upload each of the nine jars as a separate file. For each file set:
 | Jar file | Game versions | Java |
 | --- | --- | --- |
 | `disconnected-world-mc1.20.1-0.1.0.jar` | 1.20, 1.20.1 | Java 17 |
-| `disconnected-world-mc1.20.4-0.1.0.jar` | 1.20.2, 1.20.3, 1.20.4 | Java 17 |
+| `disconnected-world-mc1.20.4-0.1.0.jar` | 1.20.3, 1.20.4 | Java 17 |
 | `disconnected-world-mc1.20.6-0.1.0.jar` | 1.20.5, 1.20.6 | Java 21 |
 | `disconnected-world-mc1.21.1-0.1.0.jar` | 1.21, 1.21.1 | Java 21 |
 | `disconnected-world-mc1.21.4-0.1.0.jar` | 1.21.2, 1.21.3, 1.21.4 | Java 21 |

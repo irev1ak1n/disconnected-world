@@ -24,3 +24,15 @@ The automated scripts use scripted bots and cannot cover these.
 11. `/disconnectedworld help`, `status`, `inspect`, `stats`, `locate`, `preset`, `reload`.
 
 Note anything that differs between versions.
+
+## Island overhaul checklist (new default layout "varied")
+
+Jars are in `D:\disconnected-world\dist`. Use a fresh world and Fabric API.
+
+1. Create a world, `/disconnectedworld types` lists organic, massive, fragment, rugged and cluster.
+2. `/disconnectedworld locate <type>` for each type, fly there, check the look: organic irregular, massive large with mountains and caves, fragment thin and long, rugged arches and cavities, cluster with satellites.
+3. Spawn is safe, no falling at join. Check the Nether and the End look different and have no grass or trees.
+4. Find a stronghold, then the End portal frames. Visit a fortress and a bastion.
+5. `/disconnectedworld config set types.organic.weight 50` then `config reset`. Existing chunks must not change.
+6. Quit and reload the world, islands stay the same. Two players on a server both join.
+7. Note any water or lava flooding, lag when exploring fast, or islands touching.

@@ -25,7 +25,7 @@
 
 ### Versions
 - Added Minecraft 1.20.1 and 1.21.1 next to 1.21.11 and 26.3, with feature parity (see COMPATIBILITY.md).
-- 20 Minecraft versions from 1.20 to 26.3 are targeted with 9 jars. Each jar declares the versions it runs on.
+- 19 Minecraft versions (1.20.2 not supported) from 1.20 to 26.3 are targeted with 9 jars. Each jar declares the versions it runs on.
 
 ### Tests and tools
 - `IslandDistributionTest`: width and length are uniform over their range (chi-square), thickness covers its range with

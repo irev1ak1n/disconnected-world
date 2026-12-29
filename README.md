@@ -1,7 +1,7 @@
 # Disconnected World
 
 Fabric mod (server side; unmodified clients can join) that turns the generated Minecraft world into floating
-islands stacked in three dimensions. Supports 20 Minecraft versions from 1.20 to 26.3 with 9 jars, single-player and dedicated servers (see
+islands stacked in three dimensions. Supports 19 Minecraft versions (1.20.2 not supported) from 1.20 to 26.3 with 9 jars, single-player and dedicated servers (see
 [COMPATIBILITY.md](COMPATIBILITY.md)).
 
 ## Install

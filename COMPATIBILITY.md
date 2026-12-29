@@ -17,26 +17,26 @@ Values: `TBD` (not tested yet), `smoke` (server starts, world generates, join wo
 
 | Minecraft | Java | Fabric API (tested) | Jar built for | Status |
 | --- | --- | --- | --- | --- |
-| 1.20 | 17 | 0.83.0+1.20 | `1.20.1` | TBD |
-| 1.20.1 | 17 | 0.92.13+1.20.1 | `1.20.1` | TBD |
-| 1.20.2 | 17 | 0.91.6+1.20.2 | `1.20.4` | TBD |
-| 1.20.3 | 17 | 0.91.1+1.20.3 | `1.20.4` | TBD |
-| 1.20.4 | 17 | 0.97.3+1.20.4 | `1.20.4` | TBD |
-| 1.20.5 | 21 | 0.97.8+1.20.5 | `1.20.6` | TBD |
-| 1.20.6 | 21 | 0.100.8+1.20.6 | `1.20.6` | TBD |
-| 1.21 | 21 | 0.102.0+1.21 | `1.21.1` | TBD |
-| 1.21.1 | 21 | 0.116.19+1.21.1 | `1.21.1` | TBD |
-| 1.21.2 | 21 | 0.106.1+1.21.2 | `1.21.4` | TBD |
-| 1.21.3 | 21 | 0.114.1+1.21.3 | `1.21.4` | TBD |
-| 1.21.4 | 21 | 0.119.4+1.21.4 | `1.21.4` | TBD |
-| 1.21.5 | 21 | 0.128.2+1.21.5 | `1.21.8` | TBD |
-| 1.21.6 | 21 | 0.128.2+1.21.6 | `1.21.8` | TBD |
-| 1.21.7 | 21 | 0.129.0+1.21.7 | `1.21.8` | TBD |
-| 1.21.8 | 21 | 0.136.1+1.21.8 | `1.21.8` | TBD |
-| 1.21.9 | 21 | 0.134.1+1.21.9 | `1.21.10` | TBD |
-| 1.21.10 | 21 | 0.138.4+1.21.10 | `1.21.10` | TBD |
-| 1.21.11 | 21 | 0.141.7+1.21.11 | `1.21.11` | TBD |
-| 26.3 | 25 | 0.169.0+26.3 | `26.3` | TBD |
+| 1.20 | 17 | 0.83.0+1.20 | `1.20.1` | smoke |
+| 1.20.1 | 17 | 0.92.13+1.20.1 | `1.20.1` | smoke |
+| 1.20.2 | 17 | 0.91.6+1.20.2 | none | not supported: the 1.20.4 jar crashed on it, no other jar tried |
+| 1.20.3 | 17 | 0.91.1+1.20.3 | `1.20.4` | compiled only |
+| 1.20.4 | 17 | 0.97.3+1.20.4 | `1.20.4` | compiled only |
+| 1.20.5 | 21 | 0.97.8+1.20.5 | `1.20.6` | compiled only |
+| 1.20.6 | 21 | 0.100.8+1.20.6 | `1.20.6` | compiled only |
+| 1.21 | 21 | 0.102.0+1.21 | `1.21.1` | smoke |
+| 1.21.1 | 21 | 0.116.19+1.21.1 | `1.21.1` | smoke |
+| 1.21.2 | 21 | 0.106.1+1.21.2 | `1.21.4` | smoke |
+| 1.21.3 | 21 | 0.114.1+1.21.3 | `1.21.4` | smoke |
+| 1.21.4 | 21 | 0.119.4+1.21.4 | `1.21.4` | compiled only |
+| 1.21.5 | 21 | 0.128.2+1.21.5 | `1.21.8` | compiled only |
+| 1.21.6 | 21 | 0.128.2+1.21.6 | `1.21.8` | compiled only |
+| 1.21.7 | 21 | 0.129.0+1.21.7 | `1.21.8` | smoke |
+| 1.21.8 | 21 | 0.136.1+1.21.8 | `1.21.8` | smoke |
+| 1.21.9 | 21 | 0.134.1+1.21.9 | `1.21.10` | smoke |
+| 1.21.10 | 21 | 0.138.4+1.21.10 | `1.21.10` | smoke |
+| 1.21.11 | 21 | 0.141.7+1.21.11 | `1.21.11` | smoke |
+| 26.3 | 25 | 0.169.0+26.3 | `26.3` | smoke |
 
 Jar file names are `disconnected-world-mc<jar>-0.1.0.jar`, for example `disconnected-world-mc1.21.4-0.1.0.jar`.
 
@@ -45,7 +45,7 @@ Jar file names are `disconnected-world-mc<jar>-0.1.0.jar`, for example `disconne
 | Jar | Java | `minecraft` range in fabric.mod.json |
 | --- | --- | --- |
 | `1.20.1` | 17 | `>=1.20 <=1.20.1` |
-| `1.20.4` | 17 | `>=1.20.2 <=1.20.4` |
+| `1.20.4` | 17 | `>=1.20.3 <=1.20.4` |
 | `1.20.6` | 21 | `>=1.20.5 <=1.20.6` |
 | `1.21.1` | 21 | `>=1.21 <=1.21.1` |
 | `1.21.4` | 21 | `>=1.21.2 <=1.21.4` |
@@ -93,3 +93,11 @@ biomes, ores and structures differ between versions as they do in vanilla.
 - 1.20.1 uses more heap while lighting a large forceloaded area; the structure test needed 2.5 GB there where the other
   versions run in 1.5 GB.
 - Bot tests are automated clients, not human play. Use [MANUAL_TEST.md](MANUAL_TEST.md) on every version before release.
+
+## Status summary (2026-12-28)
+
+- **smoke** = headless dedicated server started with the jar, five island types generated from saved chunks, bot joined. Done with seed 8675309.
+- **compiled only** = the jar builds and its metadata covers the version, but the server was not started: 1.20.3, 1.20.4, 1.20.5, 1.20.6, 1.21.4, 1.21.5, 1.21.6.
+- **not supported** = 1.20.2. Fabric will refuse to load the mod there.
+- Deeper checks (structures, progression, multiplayer) were done on the earlier layout for 1.21.11 and 26.3 only. They were not repeated for the new island layouts.
+- Manual graphical play has not been done by us.
