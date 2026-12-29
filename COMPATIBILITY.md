@@ -17,26 +17,26 @@ Values: `TBD` (not tested yet), `smoke` (server starts, world generates, join wo
 
 | Minecraft | Java | Fabric API (tested) | Jar built for | Status |
 | --- | --- | --- | --- | --- |
-| 1.20 | 17 | 0.83.0+1.20 | `1.20.1` | smoke |
-| 1.20.1 | 17 | 0.92.13+1.20.1 | `1.20.1` | smoke |
+| 1.20 | 17 | 0.83.0+1.20 | `1.20.1` | smoke (old layout) |
+| 1.20.1 | 17 | 0.92.13+1.20.1 | `1.20.1` | smoke (old layout) |
 | 1.20.2 | 17 | 0.91.6+1.20.2 | none | not supported: the 1.20.4 jar crashed on it, no other jar tried |
 | 1.20.3 | 17 | 0.91.1+1.20.3 | `1.20.4` | compiled only |
 | 1.20.4 | 17 | 0.97.3+1.20.4 | `1.20.4` | compiled only |
 | 1.20.5 | 21 | 0.97.8+1.20.5 | `1.20.6` | compiled only |
 | 1.20.6 | 21 | 0.100.8+1.20.6 | `1.20.6` | compiled only |
-| 1.21 | 21 | 0.102.0+1.21 | `1.21.1` | smoke |
-| 1.21.1 | 21 | 0.116.19+1.21.1 | `1.21.1` | smoke |
-| 1.21.2 | 21 | 0.106.1+1.21.2 | `1.21.4` | smoke |
-| 1.21.3 | 21 | 0.114.1+1.21.3 | `1.21.4` | smoke |
+| 1.21 | 21 | 0.102.0+1.21 | `1.21.1` | smoke (old layout) |
+| 1.21.1 | 21 | 0.116.19+1.21.1 | `1.21.1` | smoke (old layout) |
+| 1.21.2 | 21 | 0.106.1+1.21.2 | `1.21.4` | smoke (old layout) |
+| 1.21.3 | 21 | 0.114.1+1.21.3 | `1.21.4` | smoke (old layout) |
 | 1.21.4 | 21 | 0.119.4+1.21.4 | `1.21.4` | compiled only |
 | 1.21.5 | 21 | 0.128.2+1.21.5 | `1.21.8` | compiled only |
 | 1.21.6 | 21 | 0.128.2+1.21.6 | `1.21.8` | compiled only |
-| 1.21.7 | 21 | 0.129.0+1.21.7 | `1.21.8` | smoke |
-| 1.21.8 | 21 | 0.136.1+1.21.8 | `1.21.8` | smoke |
-| 1.21.9 | 21 | 0.134.1+1.21.9 | `1.21.10` | smoke |
-| 1.21.10 | 21 | 0.138.4+1.21.10 | `1.21.10` | smoke |
-| 1.21.11 | 21 | 0.141.7+1.21.11 | `1.21.11` | smoke |
-| 26.3 | 25 | 0.169.0+26.3 | `26.3` | smoke |
+| 1.21.7 | 21 | 0.129.0+1.21.7 | `1.21.8` | smoke (old layout) |
+| 1.21.8 | 21 | 0.136.1+1.21.8 | `1.21.8` | smoke (old layout) |
+| 1.21.9 | 21 | 0.134.1+1.21.9 | `1.21.10` | smoke (old layout) |
+| 1.21.10 | 21 | 0.138.4+1.21.10 | `1.21.10` | smoke (old layout) |
+| 1.21.11 | 21 | 0.141.7+1.21.11 | `1.21.11` | smoke (old layout) |
+| 26.3 | 25 | 0.169.0+26.3 | `26.3` | smoke (old layout) |
 
 Jar file names are `disconnected-world-mc<jar>-0.1.0.jar`, for example `disconnected-world-mc1.21.4-0.1.0.jar`.
 
@@ -101,3 +101,8 @@ biomes, ores and structures differ between versions as they do in vanilla.
 - **not supported** = 1.20.2. Fabric will refuse to load the mod there.
 - Deeper checks (structures, progression, multiplayer) were done on the earlier layout for 1.21.11 and 26.3 only. They were not repeated for the new island layouts.
 - Manual graphical play has not been done by us.
+
+## Status after the terrain-aware redesign
+
+All nine jars were rebuilt with the new generation and **compile only**. Nothing was started or tested at runtime after
+the redesign. The "smoke" results above were measured on the previous layout and do not cover the new generation.
