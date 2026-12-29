@@ -88,33 +88,39 @@ final class IslandShape {
         int t = island.thickness();
         keep = Math.max(3, Math.min(6, t / 3));
         span = Math.max(0, t - keep);
+        // Bigger islands get lower-frequency outlines with stronger swings.
+        double hm = 1.0 + Math.min(1.2, la / 90.0);
+        int es;
+        int fs;
         switch (type) {
             case MASSIVE -> {
-                base = 0.86; k1 = 0.09; k2 = 0.08; k3 = 0.06; edgeNoise = 0.26; edgeScale = 16; fineScale = 7;
+                base = 0.86; k1 = 0.09 * hm; k2 = 0.08 * hm; k3 = 0.06 * hm; edgeNoise = 0.26; es = 16; fs = 7;
                 expo = 1.25; bias = 0.25 + 0.2 * u(6); amp1 = 0.55; amp2 = 0.30; tilt = 0.18; cliff = 0.20;
                 spikes = 0.25;
             }
             case FRAGMENT -> {
-                base = 0.80; k1 = 0.08; k2 = 0.12; k3 = 0.10; edgeNoise = 0.38; edgeScale = 6; fineScale = 3;
+                base = 0.80; k1 = 0.08 * hm; k2 = 0.12 * hm; k3 = 0.10 * hm; edgeNoise = 0.38; es = 6; fs = 3;
                 expo = 0.9; bias = 0.25 * u(6); amp1 = 0.35; amp2 = 0.20; tilt = 0.50; cliff = 0.15;
                 spikes = 0.15;
             }
             case RUGGED -> {
-                base = 0.84; k1 = 0.08; k2 = 0.10; k3 = 0.10; edgeNoise = 0.30; edgeScale = 8; fineScale = 4;
+                base = 0.84; k1 = 0.08 * hm; k2 = 0.10 * hm; k3 = 0.10 * hm; edgeNoise = 0.30; es = 8; fs = 4;
                 expo = 1.1; bias = 0.2 + 0.15 * u(6); amp1 = 0.50; amp2 = 0.30; tilt = 0.30; cliff = 0.20;
                 spikes = 0.75;
             }
             case CLUSTER -> {
-                base = 0.86; k1 = 0.07; k2 = 0.05; k3 = 0.04; edgeNoise = 0.18; edgeScale = 6; fineScale = 3;
+                base = 0.86; k1 = 0.07 * hm; k2 = 0.05 * hm; k3 = 0.04 * hm; edgeNoise = 0.18; es = 6; fs = 3;
                 expo = 1.35; bias = 0.1 + 0.2 * u(6); amp1 = 0.45; amp2 = 0.25; tilt = 0.30; cliff = 0.15;
                 spikes = 0.20;
             }
             default -> {
-                base = 0.86; k1 = 0.10; k2 = 0.07; k3 = 0.05; edgeNoise = 0.22; edgeScale = 9; fineScale = 4;
+                base = 0.86; k1 = 0.10 * hm; k2 = 0.07 * hm; k3 = 0.05 * hm; edgeNoise = 0.22; es = 9; fs = 4;
                 expo = 1.5; bias = 0.10 + 0.2 * u(6); amp1 = 0.50; amp2 = 0.25; tilt = 0.22; cliff = 0.20;
                 spikes = 0.20;
             }
         }
+        edgeScale = (int) Math.max(es, Math.min(44, la / 4.5));
+        fineScale = fs;
         mode = pickMode();
         lobeScale = (int) Math.max(8, a / 2.2);
         arch = type == IslandType.RUGGED && span >= 14 && u(7) < 0.55;
@@ -233,6 +239,25 @@ final class IslandShape {
         out[0] = lo;
         out[1] = top;
         return 1;
+    }
+
+    /** Height offset of the ground above or below the island's reference top, for terrain made from scratch. */
+    int relief(int x, int z) {
+        double amp = switch (type) {
+            case MASSIVE -> 15;
+            case RUGGED -> 17;
+            case ORGANIC -> 9;
+            case CLUSTER -> 10;
+            default -> 5;
+        };
+        double hills = noise(id ^ 0x63d83595L, x, z, Math.max(18, (int) (a / 3.0)));
+        double bumps = noise(id ^ 0x2f1c9a77L, x, z, 9);
+        double ridge = 1 - Math.abs(2 * noise(id ^ 0x517cc1b7L, x, z, Math.max(14, (int) (a / 4.0))) - 1);
+        double h = (hills - 0.5) * 2 * amp + (bumps - 0.5) * 3.0;
+        if (type == IslandType.RUGGED || type == IslandType.MASSIVE) {
+            h += ridge * ridge * amp * 0.7;
+        }
+        return (int) Math.round(h);
     }
 
     private static double fbm(long salt, int x, int z, int coarse, int fine) {

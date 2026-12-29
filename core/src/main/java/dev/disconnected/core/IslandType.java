@@ -17,6 +17,18 @@ public enum IslandType {
         this.key = key;
     }
 
+    /** Blocks reserved above the reference surface for hills, mountains and tree crowns (varied layout v2). */
+    public int head() {
+        return switch (this) {
+            case ORGANIC -> 24;
+            case MASSIVE -> 44;
+            case FRAGMENT -> 18;
+            case RUGGED -> 40;
+            case CLUSTER -> 26;
+            default -> 0;
+        };
+    }
+
     public String key() {
         return key;
     }

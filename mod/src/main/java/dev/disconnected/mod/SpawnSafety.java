@@ -196,7 +196,7 @@ final class SpawnSafety {
         }
         // The column heightmap belongs to the topmost island, so look for this island's own ground.
         BlockPos ground = null;
-        for (int y = island.maxY() - 1; y >= bottom; y--) {
+        for (int y = island.top() - 1; y >= bottom; y--) {
             BlockPos pos = new BlockPos(x, y, z);
             BlockState state = level.getBlockState(pos);
             if (!state.getCollisionShape(level, pos).isEmpty() || !state.getFluidState().isEmpty()) {
@@ -238,13 +238,14 @@ final class SpawnSafety {
     }
 
     private static boolean hasWood(ServerLevel level, Island island, boolean load) {
-        for (int x = island.minX(); x < island.maxX(); x += 2) {
-            for (int z = island.minZ(); z < island.maxZ(); z += 2) {
+        int step = Math.max(2, Math.min(island.width(), island.length()) / 24);
+        for (int x = island.minX(); x < island.maxX(); x += step) {
+            for (int z = island.minZ(); z < island.maxZ(); z += step) {
                 if (!load && !level.hasChunk(x >> 4, z >> 4)) {
                     continue;
                 }
                 level.getChunk(x >> 4, z >> 4);
-                for (int y = island.maxY() - 1; y >= Math.max(island.minY(), island.maxY() - 24); y--) {
+                for (int y = island.top() - 1; y >= Math.max(island.minY(), island.top() - 48); y--) {
                     if (level.getBlockState(new BlockPos(x, y, z)).is(BlockTags.LOGS)) {
                         return true;
                     }

@@ -41,6 +41,7 @@ public final class ChunkProcessor {
     static final AtomicLong SLOWEST = new AtomicLong();
 
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    private static final BlockState END_STONE = Blocks.END_STONE.defaultBlockState();
     private static final boolean DISABLED = Boolean.getBoolean("disconnectedworld.noprocess");
 
     private ChunkProcessor() {
@@ -75,6 +76,18 @@ public final class ChunkProcessor {
         try {
             BlockState[] source = new BlockState[height];
             BlockState[] result = new BlockState[height];
+            BlockState[] out = new BlockState[256 * height];
+            boolean[] present = new boolean[256];
+            boolean[] skip = new boolean[256];
+            if (arenaProtected) {
+                for (int c = 0; c < 256; c++) {
+                    skip[c] = Protection.insideEndArena(level, (chunkX << 4) + (c & 15), (chunkZ << 4) + (c >> 4));
+                }
+            }
+            String dimension = field.dimension();
+            SurfacePass surface = new SurfacePass(height, minY, mask.slots(), dimension.equals("minecraft:the_nether"),
+                    dimension.equals("minecraft:the_end"));
+            surface.run(field, mask, chunkX, chunkZ, sections, minSection, skip);
             for (int lz = 0; lz < 16; lz++) {
                 for (int lx = 0; lx < 16; lx++) {
                     int column = lz << 4 | lx;
@@ -88,7 +101,11 @@ public final class ChunkProcessor {
                         source[i] = state;
                         any |= !state.isAir();
                     }
-                    if (!any) {
+                    boolean synthetic = false;
+                    for (int r = 0; r < mask.count(column); r++) {
+                        synthetic |= mask.lift(column, r) == SurfacePass.SYNTH;
+                    }
+                    if (!any && !synthetic) {
                         continue;
                     }
                     touched[column] = true;
@@ -101,25 +118,52 @@ public final class ChunkProcessor {
                     for (int r = 0; r < mask.count(column); r++) {
                         int lift = mask.lift(column, r);
                         for (int y = mask.lo(column, r); y < mask.hi(column, r); y++) {
+                            if (lift == SurfacePass.SYNTH) {
+                                if (y >= minY && y - minY < height) {
+                                    from[base + y - minY] = -2;
+                                }
+                                continue;
+                            }
                             int s = y - lift - minY;
                             if (y >= minY && y - minY < height && s >= 0 && s < height) {
                                 from[base + y - minY] = s;
                             }
                         }
+                        int slot = column * mask.slots() + r;
+                        if (surface.fillSrc[slot] >= 0) {
+                            for (int d = surface.fillLo[slot]; d < surface.fillHi[slot]; d++) {
+                                from[base + d] = surface.fillSrc[slot];
+                            }
+                        }
                     }
                     applyMoves(moves, mask, column, wx, wz, minY, height, from, base);
                     for (int i = 0; i < height; i++) {
-                        result[i] = from[base + i] >= 0 ? source[from[base + i]] : AIR;
+                        int f = from[base + i];
+                        result[i] = f >= 0 ? source[f] : f == -2 ? END_STONE : AIR;
                     }
                     stabilize(result, height);
                     if (fluidMode.equals("contained")) {
                         containFluids(result, from, base, mask, column, lx, lz, minY, height);
                     }
-                    for (int i = 0; i < height; i++) {
-                        if (result[i] != source[i]) {
-                            int y = minY + i;
-                            sections[(y >> 4) - minSection].setBlockState(lx, y & 15, lz, result[i], false);
-                        }
+                    System.arraycopy(result, 0, out, base, height);
+                    present[column] = true;
+                }
+            }
+            if (surface.anyActive) {
+                surface.trimTrees(out, present);
+                surface.dryFluids(out, present);
+            }
+            for (int column = 0; column < 256; column++) {
+                if (!present[column]) {
+                    continue;
+                }
+                int lx = column & 15;
+                int lz = column >> 4;
+                for (int i = 0; i < height; i++) {
+                    int y = minY + i;
+                    LevelChunkSection section = sections[(y >> 4) - minSection];
+                    if (out[column * height + i] != section.getBlockState(lx, y & 15, lz)) {
+                        section.setBlockState(lx, y & 15, lz, out[column * height + i], false);
                     }
                 }
             }

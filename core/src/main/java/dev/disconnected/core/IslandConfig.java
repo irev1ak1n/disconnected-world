@@ -28,7 +28,7 @@ public record IslandConfig(
 
     /** The default layout: all five island types, sized by the type settings. */
     public static IslandConfig varied() {
-        return new IslandConfig(6, 96, 6, 96, 6, 64, 4, 16, 6, 24, 2, 5, -12, 12, 128, 1.0, Shape.NATURAL,
+        return new IslandConfig(6, 320, 6, 320, 6, 96, 8, 24, 6, 20, 2, 5, -12, 12, 128, 1.0, Shape.NATURAL,
                 Mix.defaults());
     }
 
@@ -115,7 +115,7 @@ public record IslandConfig(
             }
             if (t.enabled() && t.weight() > 0) {
                 any = true;
-                if (t.maxThickness() + minVGap > regionHeight) {
+                if (t.maxThickness() + (mix.version() >= 2 ? type.head() : 0) + minVGap > regionHeight) {
                     return name + ": region height is too small for its maximum thickness";
                 }
             }

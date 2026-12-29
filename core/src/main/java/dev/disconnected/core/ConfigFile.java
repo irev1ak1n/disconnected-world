@@ -22,20 +22,20 @@ public final class ConfigFile {
               "fluidBudget": 300,
               "island": {
                 "_comment": "Only used when preset is custom. Layout changes need a new world. Add a types block for the five varied island types.",
-                "minWidth": 6, "maxWidth": 96,
-                "minLength": 6, "maxLength": 96,
-                "minThickness": 6, "maxThickness": 64,
-                "minHGap": 4, "maxHGap": 16,
-                "minVGap": 6, "maxVGap": 24,
+                "minWidth": 6, "maxWidth": 320,
+                "minLength": 6, "maxLength": 320,
+                "minThickness": 6, "maxThickness": 96,
+                "minHGap": 8, "maxHGap": 24,
+                "minVGap": 6, "maxVGap": 20,
                 "regionHeight": 128,
                 "density": 1.0,
                 "clusterFrequency": 1.0,
                 "types": {
-                  "organic":  {"enabled": true, "weight": 35, "minWidth": 14, "maxWidth": 40, "minLength": 14, "maxLength": 40, "minThickness": 12, "maxThickness": 36},
-                  "massive":  {"enabled": true, "weight": 10, "minWidth": 48, "maxWidth": 84, "minLength": 48, "maxLength": 84, "minThickness": 32, "maxThickness": 60},
-                  "fragment": {"enabled": true, "weight": 20, "minWidth": 6, "maxWidth": 48, "minLength": 6, "maxLength": 48, "minThickness": 6, "maxThickness": 20},
-                  "rugged":   {"enabled": true, "weight": 20, "minWidth": 22, "maxWidth": 52, "minLength": 22, "maxLength": 52, "minThickness": 26, "maxThickness": 50},
-                  "cluster":  {"enabled": true, "weight": 15, "minWidth": 56, "maxWidth": 92, "minLength": 56, "maxLength": 92, "minThickness": 8, "maxThickness": 24}
+                  "organic":  {"enabled": true, "weight": 35, "minWidth": 48, "maxWidth": 112, "minLength": 48, "maxLength": 112, "minThickness": 14, "maxThickness": 34},
+                  "massive":  {"enabled": true, "weight": 20, "minWidth": 120, "maxWidth": 256, "minLength": 120, "maxLength": 256, "minThickness": 36, "maxThickness": 64},
+                  "fragment": {"enabled": true, "weight": 10, "minWidth": 24, "maxWidth": 64, "minLength": 24, "maxLength": 64, "minThickness": 10, "maxThickness": 22},
+                  "rugged":   {"enabled": true, "weight": 20, "minWidth": 64, "maxWidth": 144, "minLength": 64, "maxLength": 144, "minThickness": 30, "maxThickness": 56},
+                  "cluster":  {"enabled": true, "weight": 15, "minWidth": 110, "maxWidth": 200, "minLength": 110, "maxLength": 200, "minThickness": 14, "maxThickness": 30}
                 }
               }
             }

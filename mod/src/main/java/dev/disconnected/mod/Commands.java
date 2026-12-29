@@ -185,6 +185,9 @@ final class Commands {
 
     // Original terrain band the island copies: surface near sea level, underground above 0, deep below.
     static String category(Island island) {
+        if (island.surface()) {
+            return "surface";
+        }
         int top = island.maxY() - island.lift();
         int bottom = island.minY() - island.lift();
         if (top > 62 && bottom > -8) {
