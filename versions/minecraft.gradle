@@ -40,7 +40,7 @@ sourceSets {
 }
 
 processResources {
-    def props = [version: project.version, minecraft: mc, java: row.java,
+    def props = [version: project.version, minecraft: (row.range ?: mc), java: row.java,
                  mixins: mixins.collect { "\"${it}\"" }.join(', ')]
     inputs.properties props
     filesMatching(['fabric.mod.json', '*.mixins.json']) {

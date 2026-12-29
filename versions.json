@@ -12,7 +12,8 @@
       "pos-field",
       "pipeline-classic",
       "fluid-budget"
-    ]
+    ],
+    "range": ">=1.20 <=1.20.1"
   },
   "1.20.4": {
     "java": 17,
@@ -27,7 +28,8 @@
       "pos-field",
       "pipeline-classic",
       "fluid-budget"
-    ]
+    ],
+    "range": ">=1.20.2 <=1.20.4"
   },
   "1.20.6": {
     "java": 21,
@@ -42,7 +44,8 @@
       "pos-field",
       "pipeline-status",
       "fluid-budget"
-    ]
+    ],
+    "range": ">=1.20.5 <=1.20.6"
   },
   "1.21.1": {
     "java": 21,
@@ -57,7 +60,8 @@
       "pos-field",
       "pipeline-pyramid",
       "fluid-budget"
-    ]
+    ],
+    "range": ">=1.21 <=1.21.1"
   },
   "1.21.4": {
     "java": 21,
@@ -72,7 +76,8 @@
       "pos-field",
       "pipeline-pyramid",
       "fluid-budget"
-    ]
+    ],
+    "range": ">=1.21.2 <=1.21.4"
   },
   "1.21.8": {
     "java": 21,
@@ -87,7 +92,24 @@
       "pos-field",
       "pipeline-pyramid",
       "fluid-budget"
-    ]
+    ],
+    "range": ">=1.21.5 <=1.21.8"
+  },
+  "1.21.10": {
+    "java": 21,
+    "fabricApi": "0.138.4+1.21.10",
+    "layers": [
+      "names-modern",
+      "spawn-default",
+      "tags-get",
+      "chunk-modern",
+      "nbt-optional",
+      "be-registry",
+      "pos-field",
+      "pipeline-pyramid",
+      "fluid-budget"
+    ],
+    "range": ">=1.21.9 <=1.21.10"
   },
   "1.21.11": {
     "java": 21,
@@ -102,7 +124,8 @@
       "pos-field",
       "pipeline-pyramid",
       "fluid-budget"
-    ]
+    ],
+    "range": "1.21.11"
   },
   "26.3": {
     "java": 25,
@@ -117,6 +140,7 @@
       "pos-record",
       "pipeline-pyramid",
       "fluid-budget"
-    ]
+    ],
+    "range": "26.3"
   }
 }

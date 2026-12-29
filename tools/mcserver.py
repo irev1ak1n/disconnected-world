@@ -16,7 +16,10 @@ CACHE = SERVERS / "cache"
 
 LOADER = os.environ.get("DW_LOADER", "0.20.1")
 INSTALLER = "1.1.2"
-VERSIONS = json.loads((ROOT / "versions.json").read_text())
+BUILDS = json.loads((ROOT / "versions.json").read_text())
+# every Minecraft version the mod targets: its Fabric API, Java, and which built jar runs on it
+TARGETS = json.loads((ROOT / "targets.json").read_text())
+VERSIONS = {**TARGETS, **BUILDS}
 MOD_VERSION = re.search(r"^mod_version=(\S+)", (ROOT / "gradle.properties").read_text(), re.M)[1]
 # what the launcher fetches on first start
 RUNTIME_DIRS = ("libraries", "versions", ".fabric")
@@ -63,7 +66,8 @@ def built_jar(version):
 
 def mod_jar(version):
     """Tests load the jar that gradle builds, which is the file that ships."""
-    return built_jar(version)
+    source = os.environ.get("DW_JAR_FROM") or TARGETS.get(version, {}).get("jar", version)
+    return built_jar(source)
 
 
 def launcher_jar(version):
