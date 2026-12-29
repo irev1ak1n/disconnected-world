@@ -7,9 +7,15 @@ public enum IslandType {
     FRAGMENT("fragment"),
     RUGGED("rugged"),
     CLUSTER("cluster"),
+    FRACTURED("fractured"),
+    CAVERN("cavern"),
+    ARCH("arch"),
+    CRESCENT("crescent"),
+    PLATEAU("plateau"),
     LEGACY("legacy");
 
-    public static final int COUNT = 5;
+    /** Families of the current layout; older stored layouts only use the first five. */
+    public static final int COUNT = 10;
 
     private final String key;
 
@@ -19,12 +25,32 @@ public enum IslandType {
 
     /** Blocks reserved above the reference surface for hills, mountains and tree crowns (varied layout v2). */
     public int head() {
+        return head(false);
+    }
+
+    /** Headroom for layout version 3, which has taller mountains than version 2. */
+    public int head(boolean v3) {
+        if (!v3) {
+            return switch (this) {
+                case ORGANIC -> 24;
+                case MASSIVE -> 44;
+                case FRAGMENT -> 18;
+                case RUGGED -> 40;
+                case CLUSTER -> 26;
+                default -> 0;
+            };
+        }
         return switch (this) {
-            case ORGANIC -> 24;
-            case MASSIVE -> 44;
-            case FRAGMENT -> 18;
-            case RUGGED -> 40;
-            case CLUSTER -> 26;
+            case ORGANIC -> 40;
+            case MASSIVE -> 64;
+            case FRAGMENT -> 26;
+            case RUGGED -> 68;
+            case CLUSTER -> 40;
+            case FRACTURED -> 54;
+            case CAVERN -> 44;
+            case ARCH -> 42;
+            case CRESCENT -> 44;
+            case PLATEAU -> 36;
             default -> 0;
         };
     }

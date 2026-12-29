@@ -1,6 +1,7 @@
 package dev.disconnected.mod;
 
 import dev.disconnected.core.IslandField;
+import dev.disconnected.core.Landform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -8,6 +9,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+
+import java.util.List;
 
 import java.util.Arrays;
 import java.util.concurrent.ConcurrentHashMap;
@@ -77,11 +81,15 @@ final class SurfacePass {
     final int[] anchor = new int[256];
     final int[] depth = new int[256];
     final boolean[] pond = new boolean[256];
+    final boolean[] steep = new boolean[256];
+    final boolean[] steepNear = new boolean[256];
+    final int[] groundDest = new int[256];
     final int[] fillSrc;
     final int[] fillLo;
     final int[] fillHi;
     boolean anyActive;
 
+    private List<BoundingBox> flats = List.of();
     private final byte[] kinds;
     private boolean[] footprint;
 
@@ -98,6 +106,7 @@ final class SurfacePass {
         Arrays.fill(fillSrc, -1);
         Arrays.fill(ground, -1);
         Arrays.fill(water, -1);
+        Arrays.fill(groundDest, Integer.MIN_VALUE);
     }
 
     boolean[] footprint() {
@@ -106,7 +115,8 @@ final class SurfacePass {
 
     /** Reads every column that holds a surface range and rewrites those ranges to follow the ground. */
     void run(IslandField field, IslandField.ColumnRanges mask, int chunkX, int chunkZ, LevelChunkSection[] sections,
-             int minSection, boolean[] skip) {
+             int minSection, boolean[] skip, List<BoundingBox> flats) {
+        this.flats = flats;
         for (int c = 0; c < 256; c++) {
             if (skip[c] || topEntry(mask, c) < 0) {
                 continue;
@@ -134,6 +144,20 @@ final class SurfacePass {
             for (int r = 0; r < mask.count(c); r++) {
                 if ((mask.flag(c, r) & 1) != 0) {
                     rewrite(field, mask, chunkX, chunkZ, c, r);
+                }
+            }
+        }
+        for (int c = 0; c < 256; c++) {
+            if (!steep[c]) {
+                continue;
+            }
+            for (int dz = -4; dz <= 4; dz++) {
+                for (int dx = -4; dx <= 4; dx++) {
+                    int x = (c & 15) + dx;
+                    int z = (c >> 4) + dz;
+                    if (x >= 0 && x < 16 && z >= 0 && z < 16) {
+                        steepNear[z << 4 | x] = true;
+                    }
                 }
             }
         }
@@ -323,10 +347,17 @@ final class SurfacePass {
             surface = f;
             fillSrc[slot] = s;
         }
-        int shift = lift;
-        int cap = head * 2 / 5;
-        if (surface - ref > cap) {
-            shift = lift - (int) Math.round((surface - ref - cap) * 0.6);
+        int wx = (chunkX << 4) + (c & 15);
+        int wz = (chunkZ << 4) + (c >> 4);
+        Landform form = mask.owner(c, r);
+        boolean sculpt = form != null && form.sculpts();
+        int rel = sculpt ? flatten(form.relief(wx, wz), wx, wz, s) : 0;
+        steep[c] = sculpt && form.steep(wx, wz);
+        int shift = lift + rel;
+        int cap = sculpt ? Math.max(8, head - 18) : head * 2 / 5;
+        int over = surface - ref + rel - cap;
+        if (over > 0) {
+            shift -= (int) Math.round(over * 0.6);
         }
         if (fillSrc[slot] >= 0) {
             fillLo[slot] = Math.max(0, s + 1 + shift);
@@ -334,14 +365,38 @@ final class SurfacePass {
         }
         int surfaceY = surface + minY + shift;
         int lo = Math.max(lo0 - 8, surfaceY - below + 1);
+        if (sculpt) {
+            // The underside follows only part of the relief, so mountains sit on extra rock and valleys stay solid.
+            lo = Math.max(lo0 - 8, surfaceY - rel - below + 1 + (int) Math.round(rel * 0.35));
+            lo = Math.min(lo, surfaceY - 3);
+        }
         int hi = Math.min(canopy[c] + minY + shift + 1, minY + height);
+        groundDest[c] = surfaceY;
         mask.set(c, r, lo, Math.max(lo, hi), shift);
+    }
+
+    // Relief fades out within FADE blocks of a surface structure that reaches the local ground.
+    private int flatten(int rel, int wx, int wz, int ground) {
+        if (rel == 0 || flats.isEmpty()) {
+            return rel;
+        }
+        double nearest = Flats.FADE;
+        for (BoundingBox box : flats) {
+            if (box.maxY() - minY < ground - 3) {
+                continue;
+            }
+            int dx = Math.max(Math.max(box.minX() - wx, wx - box.maxX()), 0);
+            int dz = Math.max(Math.max(box.minZ() - wz, wz - box.maxZ()), 0);
+            nearest = Math.min(nearest, Math.sqrt((double) dx * dx + (double) dz * dz));
+        }
+        double t = Math.min(1.0, nearest / Flats.FADE);
+        return (int) Math.round(rel * t * t * (3 - 2 * t));
     }
 
     // Trunks near the outline are removed and leaves with no trunk close by go with them, so no tree is cut.
     void trimTrees(BlockState[] out, boolean[] present) {
         for (int c = 0; c < 256; c++) {
-            if (!active[c] || !present[c] || depth[c] >= MARGIN) {
+            if (!active[c] || !present[c] || depth[c] >= MARGIN && !steepNear[c]) {
                 continue;
             }
             int base = c * height;
@@ -354,7 +409,7 @@ final class SurfacePass {
                     continue;
                 }
                 byte k = kind(state);
-                if (k == TRUNK && depth[c] < MARGIN - 2) {
+                if (k == TRUNK && (depth[c] < MARGIN - 2 || steep[c])) {
                     out[base + i] = Blocks.AIR.defaultBlockState();
                 } else if (k == CANOPY && !nearEdge && !trunkNear(out, present, lx, lz, i)) {
                     out[base + i] = Blocks.AIR.defaultBlockState();
@@ -363,7 +418,7 @@ final class SurfacePass {
         }
         // A second look: leaves whose trunk was just removed by the first loop.
         for (int c = 0; c < 256; c++) {
-            if (!active[c] || !present[c] || depth[c] >= MARGIN) {
+            if (!active[c] || !present[c] || depth[c] >= MARGIN && !steepNear[c]) {
                 continue;
             }
             int base = c * height;

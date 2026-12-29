@@ -73,7 +73,7 @@ final class Commands {
                 .then(RequiredArgumentBuilder.<CommandSourceStack, String>argument("kind", StringArgumentType.word())
                         .suggests((ctx, b) -> {
                             for (String k : List.of("surface", "underground", "deep", "organic", "massive", "fragment", "rugged",
-                                    "cluster")) {
+                                    "cluster", "fractured", "cavern", "arch", "crescent", "plateau")) {
                                 b.suggest(k);
                             }
                             return b.buildFuture();
@@ -198,7 +198,14 @@ final class Commands {
 
     private static int status(CommandSourceStack source) {
         DisconnectedWorld.Settings s = DisconnectedWorld.settings();
-        return reply(source, "Layout " + s.layout().encode() + ", custom seed " + s.customSeed()
+        int version = s.layout().mixed() ? s.layout().mix().version() : 0;
+        String generator = switch (version) {
+            case 3 -> "generator: landscape v3 (ten island families, sculpted relief, carved caverns)";
+            case 2 -> "generator: terrain-aware v2 (stored layout of an older world)";
+            case 1 -> "generator: sliced terrain v1 (stored layout of an older world)";
+            default -> "generator: legacy single-shape layout";
+        };
+        return reply(source, generator + "; layout " + s.layout().encode() + ", custom seed " + s.customSeed()
                 + ", progression protection " + s.protection() + ", End arena radius " + s.endRadius()
                 + ", fluids " + s.fluidMode() + " (budget " + s.fluidBudget() + "/tick)");
     }

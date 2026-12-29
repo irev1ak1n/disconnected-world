@@ -4,7 +4,7 @@
 
 | Key | Default | Reloadable | Meaning |
 | --- | --- | --- | --- |
-| `preset` | `varied` | no | `varied` (five island types), `classic_3d`, `compact`, `extreme`, `massive`, `rectangular`, `disconnected_chunks`, `custom` |
+| `preset` | `varied` | no | `varied` (ten island families), `classic_3d`, `compact`, `extreme`, `massive`, `rectangular`, `disconnected_chunks`, `custom` |
 | `customSeed` | `0` | no | Non-zero replaces the world seed for the island layout only |
 | `island.*` | varied values | no | Used with `preset: custom`: see the island settings below |
 | `progressionProtection` | `true` | yes | Keeps stronghold portal rooms, fortress blaze-spawner rooms, Bastion remnants, End cities and the End arena whole |
@@ -28,25 +28,34 @@ Old layouts (`classic_3d`, `compact`, `extreme`, `massive`, `rectangular`, `disc
 before. This includes one long-standing quirk: they never generate an island whose bottom is below y=0. It is kept so
 old worlds do not change. The `varied` layout does not have this quirk.
 
-## Island types (the `varied` layout)
+## Island families (the `varied` layout, layout version 3)
 
-`varied` is the default. Every island is one of five types, picked by weight:
+`varied` is the default for new worlds. Every island is one of ten families, picked by weight. Sizes are width and
+length; depth is the rock below the local surface.
 
-| Type | Default weight | Size (width/length) | Depth below the surface | Look |
-| --- | --- | --- | --- | --- |
-| `organic` | 35 | 48-112 | 14-34 | Irregular natural islands with hills and forests |
-| `massive` | 20 | 120-256 | 36-64 | Large landscapes with mountains and caves |
-| `fragment` | 10 | 24-64 | 10-22 | Smaller broken-off pieces |
-| `rugged` | 20 | 64-144 | 30-56 | Cliffs, arches, overhangs and caves |
-| `cluster` | 15 | 110-200 (whole group) | 14-30 | A central island with smaller islands around it |
+| Family | Weight | Size | Depth | Headroom | Look |
+| --- | --- | --- | --- | --- | --- |
+| `organic` | 20 | 48-128 | 18-38 | 40 | Asymmetric landmass with hills, forests and an irregular rim |
+| `massive` | 15 | 128-320 | 40-72 | 64 | Whole landscapes: several mountains, valleys, plains, caves, many hanging rock masses |
+| `fractured` | 15 | 160-400 | 30-56 | 54 | Broad plateaus split by void ravines into related plates |
+| `rugged` | 12 | 80-180 | 34-64 | 68 | Tall ridged peaks, deep valleys, cliffs, spires |
+| `cavern` | 9 | 80-200 | 40-70 | 44 | Thick rock with carved chambers and tunnels, some open to the void |
+| `arch` | 7 | 80-180 | 28-48 | 42 | Landmass with a rounded natural arch through its underside |
+| `crescent` | 5 | 100-220 | 22-40 | 44 | Curved or horseshoe landmass with a wide opening |
+| `cluster` | 7 | 140-260 (whole group) | 16-34 | 40 | One substantial island with 4-7 satellites at other heights |
+| `plateau` | 7 | 100-240 | 16-30 | 36 | Broad, terraced, gently rolling land |
+| `fragment` | 3 | 24-64 | 12-24 | 26 | Small broken-off pieces |
 
-Thickness is the depth of rock below the local surface. Room above it for hills and tree crowns is reserved
-automatically (24 blocks for organic, 44 massive, 18 fragment, 40 rugged, 26 cluster). The weights are how often a type
-is *selected*, not how much volume it fills. Weights do not need to add up to 100.
+Headroom is reserved above the reference surface for mountains and tree crowns and is not configurable. The weights are
+how often a family is *selected*, not how much space it fills; because the large families are much bigger, they cover
+most of the visible area. Weights do not need to add up to 100.
 
-Some dimensions adjust the weights: in the Nether `massive` counts x1.4 and `rugged` x1.3; in the End `massive` counts
-x1.3, `cluster` x1.2 and `fragment` x0.6. The `clusterFrequency` setting multiplies the weight of `cluster` everywhere.
-Worlds created before this change keep their stored version 1 layout and its old numbers.
+Some dimensions adjust the weights: in the Nether `massive` x1.4, `rugged` x1.3, `cavern` x1.3, `arch` x1.2; in the
+End `massive` x1.3, `cluster` x1.2, `arch` and `crescent` x1.3, `fragment` x0.6, `plateau` x0.6. `clusterFrequency`
+multiplies the weight of `cluster` everywhere.
+
+Layout version 3 uses `regionHeight` 192. Worlds created earlier keep their stored layout (version 1 or 2, five
+families, old sizes) and generate exactly as before; the five new families are off in them.
 
 ## Custom layouts
 

@@ -5,8 +5,9 @@ package dev.disconnected.core;
  * the footprint outline, the underside (cliffs, protrusions, arches) and, for rugged islands, a cavity.
  * Every value depends only on the island id and the column, so chunks always agree on the result.
  */
-final class IslandShape {
+final class IslandShape implements Landform {
     private final Island island;
+    private final boolean v3;
     private final IslandType type;
     private final long id;
     private final double cx;
@@ -45,6 +46,31 @@ final class IslandShape {
     private final double archHalf;
     private final double archLimit;
 
+    private final double warpAmp;
+    private final int warpScale;
+    private final double holeU;
+    private final double holeV;
+    private final double holeR;
+    private final int ravines;
+    private final double[] ravCos = new double[2];
+    private final double[] ravSin = new double[2];
+    private final double[] ravOff = new double[2];
+    private final double[] ravHalf = new double[2];
+    private final double wobAmp;
+    private final double archBand;
+    private final int chambers;
+    private final double[] chX = new double[6];
+    private final double[] chY = new double[6];
+    private final double[] chZ = new double[6];
+    private final double[] chRx = new double[6];
+    private final double[] chRy = new double[6];
+    private final double[] chRz = new double[6];
+    private final double hillAmp;
+    private final double peakAmp;
+    private final double peakShare;
+    private final int terrace;
+    private final int reliefScale;
+
     private final boolean cave;
     private final double cavX;
     private final double cavZ;
@@ -53,8 +79,9 @@ final class IslandShape {
     private final double cavRy;
     private final double cavY;
 
-    IslandShape(Island island) {
+    IslandShape(Island island, boolean v3) {
         this.island = island;
+        this.v3 = v3;
         this.type = island.type();
         this.id = island.id();
         double w = island.width() / 2.0;
@@ -75,8 +102,11 @@ final class IslandShape {
         double ex = Math.sqrt(la * la * c * c + lb * lb * s * s);
         double ez = Math.sqrt(la * la * s * s + lb * lb * c * c);
         double fit = Math.min(w / ex, l / ez);
-        a = la * fit;
-        b = lb * fit;
+        double wf = v3 ? 0.13 : 0.0;
+        a = la * fit * (1 - wf);
+        b = lb * fit * (1 - wf);
+        warpAmp = wf * lb * fit;
+        warpScale = (int) Math.max(18, Math.min(60, la / 3.5));
         cosA = c;
         sinA = s;
         p1 = u(2) * Math.PI * 2;
@@ -113,6 +143,30 @@ final class IslandShape {
                 expo = 1.35; bias = 0.1 + 0.2 * u(6); amp1 = 0.45; amp2 = 0.25; tilt = 0.30; cliff = 0.15;
                 spikes = 0.20;
             }
+            case FRACTURED -> {
+                base = 0.90; k1 = 0.08 * hm; k2 = 0.07 * hm; k3 = 0.05 * hm; edgeNoise = 0.30; es = 20; fs = 8;
+                expo = 1.7; bias = 0.15 + 0.2 * u(6); amp1 = 0.50; amp2 = 0.25; tilt = 0.15; cliff = 0.25;
+                spikes = 0.20;
+            }
+            case CAVERN -> {
+                base = 0.86; k1 = 0.09 * hm; k2 = 0.08 * hm; k3 = 0.05 * hm; edgeNoise = 0.24; es = 14; fs = 6;
+                expo = 1.1; bias = 0.2 + 0.1 * u(6); amp1 = 0.45; amp2 = 0.25; tilt = 0.18; cliff = 0.20;
+                spikes = 0.35;
+            }
+            case ARCH -> {
+                base = 0.88; k1 = 0.09 * hm; k2 = 0.06 * hm; k3 = 0.05 * hm; edgeNoise = 0.22; es = 12; fs = 5;
+                expo = 1.4; bias = 0.15 + 0.15 * u(6); amp1 = 0.45; amp2 = 0.25; tilt = 0.20; cliff = 0.20;
+                spikes = 0.25;
+            }
+            case CRESCENT -> {
+                base = 0.90; k1 = 0.05 * hm; k2 = 0.05 * hm; k3 = 0.04 * hm; edgeNoise = 0.20; es = 14; fs = 6;
+                expo = 1.3; bias = 0.2 + 0.15 * u(6); amp1 = 0.45; amp2 = 0.25; tilt = 0.20; cliff = 0.22;
+                spikes = 0.25;
+            }
+            case PLATEAU -> {
+                base = 0.92; k1 = 0.06 * hm; k2 = 0.05 * hm; k3 = 0.04 * hm; edgeNoise = 0.20; es = 18; fs = 7;
+                expo = 2.2; bias = 0.15; amp1 = 0.35; amp2 = 0.20; tilt = 0.10; cliff = 0.30; spikes = 0.12;
+            }
             default -> {
                 base = 0.86; k1 = 0.10 * hm; k2 = 0.07 * hm; k3 = 0.05 * hm; edgeNoise = 0.22; es = 9; fs = 4;
                 expo = 1.5; bias = 0.10 + 0.2 * u(6); amp1 = 0.50; amp2 = 0.25; tilt = 0.22; cliff = 0.20;
@@ -122,7 +176,7 @@ final class IslandShape {
         edgeScale = (int) Math.max(es, Math.min(44, la / 4.5));
         fineScale = fs;
         mode = pickMode();
-        lobeScale = (int) Math.max(8, a / 2.2);
+        lobeScale = (int) Math.max(8, v3 && type == IslandType.MASSIVE ? a / 3.6 : a / 2.2);
         arch = type == IslandType.RUGGED && span >= 14 && u(7) < 0.55;
         double archAngle = ang + (u(8) - 0.5) * 0.8;
         archCos = Math.cos(archAngle);
@@ -137,6 +191,51 @@ final class IslandShape {
         cavZ = cz + (u(15) - 0.5) * b * 0.9;
         double wantY = island.minY() + t * (0.38 + 0.2 * u(16));
         cavY = Math.min(wantY, island.maxY() - 5 - cavRy);
+
+        // Crescent: a bite taken out of the footprint that opens through the rim.
+        double holeAngle = u(21) * Math.PI * 2;
+        double off = 0.42 + 0.12 * u(22);
+        holeR = type == IslandType.CRESCENT ? 0.58 + 0.12 * u(23) : 0;
+        holeU = Math.cos(holeAngle) * off;
+        holeV = Math.sin(holeAngle) * off;
+        // Fractured: void ravines that split one landmass into related plates.
+        ravines = type == IslandType.FRACTURED ? (u(24) < 0.55 ? 2 : 1) : 0;
+        double ravBase = u(25) * Math.PI;
+        for (int k = 0; k < 2; k++) {
+            double ra = ravBase + k * (0.7 + 0.9 * u(26 + k));
+            ravCos[k] = Math.cos(ra);
+            ravSin[k] = Math.sin(ra);
+            ravOff[k] = (k == 0 ? -1 : 1) * (0.12 + 0.28 * u(28 + k)) * la * fit;
+            ravHalf[k] = 7 + 11 * u(30 + k);
+        }
+        wobAmp = 0.20 * la * fit;
+        archBand = type == IslandType.ARCH ? Math.max(9, Math.min(0.34 * lb * fit, 12 + 12 * u(32))) : 0;
+        // Cavern chambers, in island coordinates relative to the reference top.
+        chambers = type == IslandType.CAVERN ? 3 + (int) (u(33) * 3.99) : 0;
+        for (int k = 0; k < 6; k++) {
+            double cu = (u(40 + k) - 0.5) * 1.1 * base;
+            double cv = (u(46 + k) - 0.5) * 1.1 * base;
+            chX[k] = cx + (cu * cosA - cv * sinA) * a;
+            chZ[k] = cz + (cu * sinA + cv * cosA) * b;
+            chRx[k] = Math.max(7, (0.10 + 0.10 * u(52 + k)) * a);
+            chRz[k] = Math.max(7, (0.10 + 0.10 * u(58 + k)) * b);
+            chRy[k] = Math.max(4.5, Math.min(14, island.thickness() * (0.14 + 0.08 * u(64 + k))));
+            chY[k] = island.minY() + t * (0.30 + 0.25 * u(70 + k));
+        }
+        // Surface relief profile.
+        switch (type) {
+            case MASSIVE -> { hillAmp = 10; peakAmp = 38; peakShare = 0.30; terrace = 0; }
+            case FRACTURED -> { hillAmp = 8; peakAmp = 24; peakShare = 0.25; terrace = 0; }
+            case RUGGED -> { hillAmp = 9; peakAmp = 52; peakShare = 0.45; terrace = 0; }
+            case CAVERN -> { hillAmp = 7; peakAmp = 18; peakShare = 0.22; terrace = 0; }
+            case ARCH -> { hillAmp = 6; peakAmp = 14; peakShare = 0.2; terrace = 0; }
+            case CRESCENT -> { hillAmp = 8; peakAmp = 24; peakShare = 0.30; terrace = 0; }
+            case CLUSTER -> { hillAmp = 6; peakAmp = 14; peakShare = 0.2; terrace = 0; }
+            case PLATEAU -> { hillAmp = 6; peakAmp = 0; peakShare = 0; terrace = 4; }
+            case FRAGMENT -> { hillAmp = 4; peakAmp = 8; peakShare = 0.2; terrace = 0; }
+            default -> { hillAmp = 8; peakAmp = 16; peakShare = 0.25; terrace = 0; }
+        }
+        reliefScale = (int) Math.max(36, Math.min(96, la / 2.0));
     }
 
     // 0 bowl, 1 plate with cliffs, 2 hanging lobes, 3 one-sided wedge, 4 terraced.
@@ -147,8 +246,17 @@ final class IslandShape {
             case FRAGMENT -> r < 0.5 ? 3 : r < 0.7 ? 1 : 0;
             case RUGGED -> r < 0.4 ? 2 : r < 0.7 ? 0 : 3;
             case CLUSTER -> r < 0.3 ? 0 : r < 0.6 ? 1 : 2;
+            case FRACTURED -> r < 0.45 ? 1 : r < 0.75 ? 4 : 2;
+            case CAVERN -> r < 0.4 ? 0 : r < 0.7 ? 2 : 1;
+            case ARCH -> r < 0.5 ? 2 : 0;
+            case CRESCENT -> r < 0.5 ? 0 : 2;
+            case PLATEAU -> r < 0.6 ? 1 : 4;
             default -> r < 0.25 ? 0 : r < 0.5 ? 1 : r < 0.8 ? 2 : 4;
         };
+    }
+
+    private int t0() {
+        return island.thickness();
     }
 
     private double u(int k) {
@@ -160,11 +268,20 @@ final class IslandShape {
         if (x < island.minX() || x >= island.maxX() || z < island.minZ() || z >= island.maxZ()) {
             return 0;
         }
-        double dx = x + 0.5 - cx;
-        double dz = z + 0.5 - cz;
+        double px = x + 0.5;
+        double pz = z + 0.5;
+        if (v3) {
+            px += (noise(id ^ 0x1f83d9abL, x, z, warpScale) - 0.5) * 2 * warpAmp;
+            pz += (noise(id ^ 0x5be0cd19L, x, z, warpScale) - 0.5) * 2 * warpAmp;
+        }
+        double dx = px - cx;
+        double dz = pz - cz;
         double u = (dx * cosA + dz * sinA) / a;
         double v = (-dx * sinA + dz * cosA) / b;
         double rho = Math.sqrt(u * u + v * v);
+        if (type == IslandType.PLATEAU) {
+            rho = Math.pow(Math.pow(Math.abs(u), 3) + Math.pow(Math.abs(v), 3), 1.0 / 3);
+        }
         if (rho > 1.3) {
             return 0;
         }
@@ -177,6 +294,24 @@ final class IslandShape {
             return 0;
         }
         double q = rho / r;
+        if (v3 && type == IslandType.CRESCENT) {
+            double hu = (u - holeU) / holeR;
+            double hv = (v - holeV) / holeR;
+            double hr = Math.sqrt(hu * hu + hv * hv);
+            if (hr < 1.0 + 0.25 * edge) {
+                return 0;
+            }
+            q = Math.max(q, 1 - Math.min(1, (hr - 1) / 0.35));
+        }
+        for (int k = 0; k < ravines; k++) {
+            double proj = dx * ravCos[k] + dz * ravSin[k];
+            double wob = (noise(id ^ (0x6a09e667L + k), x, z, 64) - 0.5) * 2 * wobAmp;
+            double dist = Math.abs(proj - ravOff[k] - wob);
+            if (dist < ravHalf[k]) {
+                return 0;
+            }
+            q = Math.max(q, 1 - Math.min(1, (dist - ravHalf[k]) / 12));
+        }
         double cone = Math.pow(q, expo);
         double n1 = IslandShape.noise(id ^ 0x5bd1e995L, x, z, edgeScale);
         double n2 = IslandShape.noise(id ^ 0x1b873593L, x, z, fineScale);
@@ -187,6 +322,9 @@ final class IslandShape {
                     + tilt * 0.5 * lean;
             case 2 -> {
                 double lobe = IslandShape.noise(id ^ 0x3c6ef372L, x, z, lobeScale);
+                if (v3) {
+                    lobe = 0.62 * lobe + 0.38 * IslandShape.noise(id ^ 0x71374491L, x, z, Math.max(6, lobeScale / 2));
+                }
                 lobe = lobe * lobe * (3 - 2 * lobe);
                 f = 0.12 + 0.75 * (1 - lobe) + 0.3 * q * q + (n2 - 0.5) * amp2;
             }
@@ -205,6 +343,16 @@ final class IslandShape {
         }
         double ridge = 1 - Math.abs(2 * IslandShape.noise(id ^ 0x7f4a7c15L, x, z, Math.max(5, edgeScale)) - 1);
         f -= spikes * Math.pow(ridge, 2.5) * (1 - 0.4 * q);
+        if (archBand > 0) {
+            double across = Math.abs(-dx * archSin + dz * archCos);
+            double bw = archBand * (0.75 + 0.5 * noise(id ^ 0x3c6ef372L, x, z, 40));
+            if (across < bw) {
+                double roof = Math.max(8, 0.30 * t0());
+                double top = Math.max(0, (t0() - roof) / Math.max(1, span));
+                double round = Math.sqrt(Math.max(0, 1 - (across / bw) * (across / bw)));
+                f = Math.max(f, Math.min(0.97, top * Math.pow(round, 0.8)));
+            }
+        }
         if (arch && q < 0.97) {
             double across = Math.abs(-dx * archSin + dz * archCos);
             if (across < archHalf) {
@@ -241,8 +389,135 @@ final class IslandShape {
         return 1;
     }
 
-    /** Height offset of the ground above or below the island's reference top, for terrain made from scratch. */
-    int relief(int x, int z) {
+    /** Height offset of the ground above or below the island's reference top. */
+    @Override
+    public int relief(int x, int z) {
+        if (!v3) {
+            return legacyRelief(x, z);
+        }
+        double dx = x + 0.5 - cx;
+        double dz = z + 0.5 - cz;
+        double u = (dx * cosA + dz * sinA) / a;
+        double v = (-dx * sinA + dz * cosA) / b;
+        double rho = Math.min(1.2, Math.sqrt(u * u + v * v));
+        double fade = 0.40 + 0.60 * smooth((0.95 - rho) / 0.5);
+        int s1 = reliefScale;
+        double hills = (0.6 * noise(id ^ 0x63d83595L, x, z, s1) + 0.4 * noise(id ^ 0x2f1c9a77L, x, z, Math.max(14, s1 / 3))) - 0.5;
+        double h = hills * 2 * hillAmp;
+        if (peakAmp > 0) {
+            double m = smooth((noise(id ^ 0x517cc1b7L, x, z, (int) (s1 * 1.3)) - (1 - peakShare - 0.18)) / 0.22);
+            double ridge = 1 - Math.abs(2 * noise(id ^ 0x7f4a7c15L, x, z, Math.max(20, (int) (s1 * 0.7))) - 1);
+            double detail = noise(id ^ 0x3c6ef372L, x, z, 7) - 0.5;
+            h += m * (Math.pow(ridge, 1.3) * peakAmp + detail * 5);
+        }
+        h += (noise(id ^ 0x1b873593L, x, z, 6) - 0.5) * 2.0;
+        h *= fade;
+        if (terrace > 0) {
+            double snapped = Math.round(h / terrace) * (double) terrace;
+            h += (snapped - h) * 0.8;
+        }
+        return (int) Math.round(h);
+    }
+
+    /** True where the relief climbs or falls too fast for a vanilla tree to keep its shape. */
+    boolean steepAt(int x, int z) {
+        if (!v3) {
+            return false;
+        }
+        return Math.abs(relief(x + 3, z) - relief(x - 3, z)) > 4 || Math.abs(relief(x, z + 3) - relief(x, z - 3)) > 4;
+    }
+
+    @Override
+    public boolean steep(int x, int z) {
+        return steepAt(x, z);
+    }
+
+    private static double smooth(double t) {
+        double c = Math.max(0, Math.min(1, t));
+        return c * c * (3 - 2 * c);
+    }
+
+    @Override
+    public boolean sculpts() {
+        return v3;
+    }
+
+    @Override
+    public boolean carves() {
+        return v3 && chambers > 0;
+    }
+
+    @Override
+    public IslandType kind() {
+        return type;
+    }
+
+    /** True where a cavern chamber or tunnel removes rock; y is the absolute destination height. */
+    @Override
+    public boolean hollow(int x, int y, int z) {
+        if (chambers == 0) {
+            return false;
+        }
+        double wob = noise3(id ^ 0x428a2f98L, x, y, z, 7) - 0.5;
+        for (int k = 0; k < chambers; k++) {
+            double ex = (x + 0.5 - chX[k]) / chRx[k];
+            double ey = (y + 0.5 - chY[k]) / chRy[k];
+            double ez = (z + 0.5 - chZ[k]) / chRz[k];
+            if (ex * ex + ey * ey + ez * ez < 1.0 + wob * 0.9) {
+                return true;
+            }
+            if (k > 0) {
+                double d = capsule(x + 0.5, y + 0.5, z + 0.5, chX[k - 1], chY[k - 1], chZ[k - 1], chX[k], chY[k], chZ[k]);
+                if (d < 3.6 + wob * 3.0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static double capsule(double x, double y, double z, double ax, double ay, double az, double bx,
+                                  double by, double bz) {
+        double vx = bx - ax;
+        double vy = by - ay;
+        double vz = bz - az;
+        double wx = x - ax;
+        double wy = y - ay;
+        double wz = z - az;
+        double len2 = vx * vx + vy * vy + vz * vz;
+        double t = len2 == 0 ? 0 : Math.max(0, Math.min(1, (wx * vx + wy * vy + wz * vz) / len2));
+        double ex = wx - vx * t;
+        double ey = wy - vy * t;
+        double ez = wz - vz * t;
+        return Math.sqrt(ex * ex + ey * ey + ez * ez);
+    }
+
+    static double noise3(long salt, int x, int y, int z, int scale) {
+        int gx = Math.floorDiv(x, scale);
+        int gy = Math.floorDiv(y, scale);
+        int gz = Math.floorDiv(z, scale);
+        double fx = (double) Math.floorMod(x, scale) / scale;
+        double fy = (double) Math.floorMod(y, scale) / scale;
+        double fz = (double) Math.floorMod(z, scale) / scale;
+        fx = fx * fx * (3 - 2 * fx);
+        fy = fy * fy * (3 - 2 * fy);
+        fz = fz * fz * (3 - 2 * fz);
+        double c00 = lerp(h3(salt, gx, gy, gz), h3(salt, gx + 1, gy, gz), fx);
+        double c10 = lerp(h3(salt, gx, gy + 1, gz), h3(salt, gx + 1, gy + 1, gz), fx);
+        double c01 = lerp(h3(salt, gx, gy, gz + 1), h3(salt, gx + 1, gy, gz + 1), fx);
+        double c11 = lerp(h3(salt, gx, gy + 1, gz + 1), h3(salt, gx + 1, gy + 1, gz + 1), fx);
+        return lerp(lerp(c00, c10, fy), lerp(c01, c11, fy), fz);
+    }
+
+    private static double h3(long salt, int x, int y, int z) {
+        return Hashing.unit(Hashing.of(salt, x, y, z, 3));
+    }
+
+    private static double lerp(double a, double b, double t) {
+        return a + (b - a) * t;
+    }
+
+    private int legacyRelief(int x, int z) {
         double amp = switch (type) {
             case MASSIVE -> 15;
             case RUGGED -> 17;

@@ -1,6 +1,7 @@
 package dev.disconnected.mod;
 
 import dev.disconnected.core.IslandField;
+import dev.disconnected.core.Landform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
@@ -87,7 +88,8 @@ public final class ChunkProcessor {
             String dimension = field.dimension();
             SurfacePass surface = new SurfacePass(height, minY, mask.slots(), dimension.equals("minecraft:the_nether"),
                     dimension.equals("minecraft:the_end"));
-            surface.run(field, mask, chunkX, chunkZ, sections, minSection, skip);
+            surface.run(field, mask, chunkX, chunkZ, sections, minSection, skip,
+                    hasSurface(mask) ? Flats.collect(level, chunk, starts) : java.util.List.of());
             for (int lz = 0; lz < 16; lz++) {
                 for (int lx = 0; lx < 16; lx++) {
                     int column = lz << 4 | lx;
@@ -141,6 +143,10 @@ public final class ChunkProcessor {
                         int f = from[base + i];
                         result[i] = f >= 0 ? source[f] : f == -2 ? END_STONE : AIR;
                     }
+                    if (surface.anyActive && surface.groundDest[column] != Integer.MIN_VALUE
+                            && !nearMoved(moves, wx, wz)) {
+                        carve(mask, surface.groundDest[column] - 8, column, wx, wz, minY, result);
+                    }
                     stabilize(result, height);
                     if (fluidMode.equals("contained")) {
                         containFluids(result, from, base, mask, column, lx, lz, minY, height);
@@ -184,6 +190,44 @@ public final class ChunkProcessor {
         CHUNKS.incrementAndGet();
         NANOS.addAndGet(elapsed);
         SLOWEST.accumulateAndGet(elapsed, Math::max);
+    }
+
+    private static boolean hasSurface(IslandField.ColumnRanges mask) {
+        for (int c = 0; c < 256; c++) {
+            for (int r = 0; r < mask.count(c); r++) {
+                if ((mask.flag(c, r) & 1) != 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // Cavern chambers are carved from the finished column, never closer than 8 blocks to the ground.
+    private static void carve(IslandField.ColumnRanges mask, int limit, int column, int wx, int wz, int minY,
+                              BlockState[] result) {
+        for (int r = 0; r < mask.count(column); r++) {
+            Landform form = mask.owner(column, r);
+            if (form == null || !form.carves()) {
+                continue;
+            }
+            int top = Math.min(mask.hi(column, r), limit);
+            for (int y = Math.max(mask.lo(column, r), minY); y < top; y++) {
+                if (form.hollow(wx, y, wz)) {
+                    result[y - minY] = AIR;
+                }
+            }
+        }
+    }
+
+    private static boolean nearMoved(List<StructureMoves.Moved> moves, int wx, int wz) {
+        for (StructureMoves.Moved m : moves) {
+            if (wx >= m.box().minX() - 3 && wx <= m.box().maxX() + 3 && wz >= m.box().minZ() - 3
+                    && wz <= m.box().maxZ() + 3) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Cuts every moved piece out of the island copies first, then places the pieces at their destination.

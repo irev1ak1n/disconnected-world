@@ -35,7 +35,8 @@ public final class IslandField {
         }
         this.cfg = cfg;
         this.seed = Hashing.combine(Hashing.combine(worldSeed, stringHash(dimension)),
-                cfg.mixed() ? (cfg.mix().version() >= 2 ? 0x56415232L : 0x56415249L) : IslandConfig.ALGORITHM_VERSION);
+                cfg.mixed() ? (cfg.mix().version() >= 3 ? 0x56415233L : cfg.mix().version() >= 2 ? 0x56415232L : 0x56415249L)
+                        : IslandConfig.ALGORITHM_VERSION);
         this.minY = minY;
         this.maxY = maxY;
         this.dimension = dimension;
@@ -51,6 +52,19 @@ public final class IslandField {
 
     private boolean v2() {
         return cfg.mixed() && cfg.mix().version() >= 2;
+    }
+
+    private boolean v3() {
+        return cfg.mixed() && cfg.mix().version() >= 3;
+    }
+
+    /** Layout version of this field: 0 for the old single-shape layouts, otherwise the mix version. */
+    public int layoutVersion() {
+        return cfg.mixed() ? cfg.mix().version() : 0;
+    }
+
+    private IslandType[] order() {
+        return v3() ? PLACE_ORDER_V3 : PLACE_ORDER;
     }
 
     public String dimension() {
@@ -169,8 +183,12 @@ public final class IslandField {
     private static final IslandType[] PLACE_ORDER = {IslandType.MASSIVE, IslandType.CLUSTER, IslandType.RUGGED,
             IslandType.ORGANIC, IslandType.FRAGMENT};
 
+    private static final IslandType[] PLACE_ORDER_V3 = {IslandType.FRACTURED, IslandType.MASSIVE, IslandType.CLUSTER,
+            IslandType.CRESCENT, IslandType.RUGGED, IslandType.CAVERN, IslandType.ARCH, IslandType.PLATEAU,
+            IslandType.ORGANIC, IslandType.FRAGMENT};
+
     /** Large types are sometimes dropped when a cell is crowded; picking them a bit more often evens that out. */
-    private static final double[] PLACEMENT_LOSS = {1.0, 1.12, 1.0, 1.0, 1.25};
+    private static final double[] PLACEMENT_LOSS = {1.0, 1.12, 1.0, 1.0, 1.25, 1.2, 1.05, 1.05, 1.1, 1.05};
 
     /** How many selections one layout cell makes per vertical region at density 1. */
     private static final int BASE_SELECTIONS = 12;
@@ -183,7 +201,7 @@ public final class IslandField {
         int padV = (cfg.minVGap() + 1) / 2;
         double[] weight = new double[IslandType.COUNT];
         double total = 0;
-        for (IslandType type : PLACE_ORDER) {
+        for (IslandType type : order()) {
             weight[type.ordinal()] = cfg.mix().effectiveWeight(type, dimension) * PLACEMENT_LOSS[type.ordinal()];
             total += weight[type.ordinal()];
         }
@@ -205,7 +223,7 @@ public final class IslandField {
             int[] counts = new int[IslandType.COUNT];
             for (int i = 0; i < (v2() ? n : Math.max(1, n)); i++) {
                 double roll = Hashing.unit(Hashing.combine(rh, 10 + i)) * total;
-                for (IslandType type : PLACE_ORDER) {
+                for (IslandType type : order()) {
                     roll -= weight[type.ordinal()];
                     if (roll < 0) {
                         counts[type.ordinal()]++;
@@ -215,7 +233,7 @@ public final class IslandField {
             }
             List<Box> placed = new ArrayList<>();
             int serial = 0;
-            for (IslandType type : PLACE_ORDER) {
+            for (IslandType type : order()) {
                 for (int k = 0; k < counts[type.ordinal()]; k++) {
                     long sh = Hashing.of(rh, 100, type.ordinal(), k, 0);
                     serial = type == IslandType.CLUSTER
@@ -232,7 +250,7 @@ public final class IslandField {
     private double meanArea(double[] weight) {
         double sum = 0;
         double total = 0;
-        for (IslandType type : PLACE_ORDER) {
+        for (IslandType type : order()) {
             double w = weight[type.ordinal()];
             if (w <= 0) {
                 continue;
@@ -240,7 +258,8 @@ public final class IslandField {
             TypeSettings t = cfg.mix().of(type);
             double wd = (t.minWidth() + t.maxWidth()) / 2.0;
             double ln = (t.minLength() + t.maxLength()) / 2.0;
-            double fill = type == IslandType.CLUSTER ? 0.38 : type == IslandType.FRAGMENT ? 0.6 : 0.62;
+            double fill = type == IslandType.CLUSTER ? 0.38 : type == IslandType.FRAGMENT ? 0.6
+                    : type == IslandType.CRESCENT ? 0.45 : type == IslandType.FRACTURED ? 0.55 : 0.62;
             sum += w * wd * ln * fill;
             total += w;
         }
@@ -282,7 +301,7 @@ public final class IslandField {
                 w = Math.max(t.minWidth(), (int) (skewed(Hashing.combine(ah, 1), t.minWidth(), t.maxWidth(), skew) * shrink));
                 l = Math.max(t.minLength(), (int) (skewed(Hashing.combine(ah, 2), t.minLength(), t.maxLength(), skew) * shrink));
             }
-            int head = v2() ? type.head() : 0;
+            int head = v2() ? type.head(v3()) : 0;
             int th = skewed(Hashing.combine(ah, 4), t.minThickness(), t.maxThickness(), 1.0);
             th = Math.min(th, area.y1() - area.y0() - head);
             w = Math.min(w, area.x1() - area.x0());
@@ -340,7 +359,7 @@ public final class IslandField {
     /** One substantial central island ringed by smaller ones at different heights and uneven distances. */
     private int placeClusterV2(long sh, Box area, List<Box> placed, List<Island> out, int cellX, int cellZ,
                                int region, int serial, TypeSettings t) {
-        int head = IslandType.CLUSTER.head();
+        int head = IslandType.CLUSTER.head(v3());
         int spread = 14;
         for (int attempt = 0; attempt < 60; attempt++) {
             long ah = Hashing.combine(sh, attempt);
@@ -367,8 +386,10 @@ public final class IslandField {
             for (int s = 0; s < satellites; s++) {
                 for (int tries = 0; tries < 16; tries++) {
                     long th = Hashing.of(ah, 20, s, tries, 0);
-                    int sw = Hashing.range(Hashing.combine(th, 1), 18, Math.max(20, Math.min(44, cw * 3 / 4)));
-                    int sl = Hashing.range(Hashing.combine(th, 2), 18, Math.max(20, Math.min(44, cl * 3 / 4)));
+                    int smin = v3() ? 24 : 18;
+                    int smax = v3() ? 56 : 44;
+                    int sw = Hashing.range(Hashing.combine(th, 1), smin, Math.max(smin + 2, Math.min(smax, cw * 3 / 4)));
+                    int sl = Hashing.range(Hashing.combine(th, 2), smin, Math.max(smin + 2, Math.min(smax, cl * 3 / 4)));
                     int sdepth = Hashing.range(Hashing.combine(th, 3), Math.max(8, t.minThickness() * 2 / 3),
                             Math.max(10, t.maxThickness() * 3 / 4));
                     int sx = ox + Hashing.range(Hashing.combine(th, 4), 0, Math.max(0, ew - sw));
@@ -431,7 +452,7 @@ public final class IslandField {
         }
         int lift = surface ? top - anchor : liftFor(ih, b.y0(), top - b.y0(), 0.55f, 0.0);
         return new Island(Hashing.mix(ih), cellX, cellZ, region, serial, b.x0(), b.y0(), b.z0(), b.x1(), top, b.z1(),
-                lift, type, group, surface);
+                lift, type, group, surface, surface ? head : 0);
     }
 
     /** A central island with smaller satellites around it, at slightly different heights. */
@@ -497,7 +518,7 @@ public final class IslandField {
             long group = Hashing.mix(ah);
             for (Box m : members) {
                 out.add(island(Hashing.combine(sh, serial), IslandType.CLUSTER, group, cellX, cellZ, region, serial, m,
-                        v2() ? IslandType.CLUSTER.head() : 0));
+                        v2() ? IslandType.CLUSTER.head(v3()) : 0));
                 serial++;
             }
             placed.add(bounds);
@@ -616,7 +637,7 @@ public final class IslandField {
             if (shapes.size() > CACHE_LIMIT) {
                 shapes.clear();
             }
-            s = new IslandShape(island);
+            s = new IslandShape(island, v3());
             shapes.put(island.id(), s);
         }
         return s;
@@ -713,10 +734,17 @@ public final class IslandField {
         public final int[] counts = new int[256];
         public final int[] data;
         private final int stride;
+        private final Landform[] owners;
 
         public ColumnRanges(int maxPerColumn) {
             this.stride = maxPerColumn * 4;
             this.data = new int[256 * stride];
+            this.owners = new Landform[256 * maxPerColumn];
+        }
+
+        /** Surface shape of the island that owns range i of the column; null for plain bands. */
+        public Landform owner(int column, int i) {
+            return owners[column * (stride / 4) + i];
         }
 
         /** Most ranges one column can hold. */
@@ -766,8 +794,9 @@ public final class IslandField {
             return find(column, y) >= 0;
         }
 
-        void add(int column, int lo, int hi, int lift, int flag) {
+        void add(int column, int lo, int hi, int lift, int flag, Landform owner) {
             int n = counts[column]++;
+            owners[column * (stride / 4) + n] = owner;
             int base = column * stride + n * 4;
             data[base] = lo;
             data[base + 1] = hi;
@@ -787,7 +816,8 @@ public final class IslandField {
                     int n = ranges(island, bx + lx, bz + lz, r);
                     for (int i = 0; i < n; i++) {
                         int flag = island.head() > 0 ? island.head() << 8 | (i == n - 1 ? 1 : 0) : 0;
-                        out.add(lz << 4 | lx, r[2 * i], r[2 * i + 1], island.lift(), flag);
+                        out.add(lz << 4 | lx, r[2 * i], r[2 * i + 1], island.lift(), flag,
+                                island.type() == IslandType.LEGACY ? null : shape(island));
                     }
                 }
             }
