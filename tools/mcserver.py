@@ -157,7 +157,15 @@ class Server:
 
 
     def start(self, timeout=420):
-        command = [java_executable(VERSIONS[self.version]["java"]), f"-Xms{self.memory}", f"-Xmx{self.memory}", *self.jvm_args,
+        allowed = {fabric_api_jar(self.version).name, *(j.name for j in self.extra_mods)}
+        if self.mod:
+            allowed.add(mod_jar(self.version).name)
+        stray = [j.name for j in (self.dir / "mods").glob("*") if j.name not in allowed]
+        if stray:
+            raise SystemExit(f"unexpected files in {self.dir / 'mods'}: {stray}")
+        # headless: a failing Fabric Loader must never open an error window on the desktop
+        command = [java_executable(VERSIONS[self.version]["java"]), "-Djava.awt.headless=true",
+                   f"-Xms{self.memory}", f"-Xmx{self.memory}", *self.jvm_args,
                    "-jar", "server.jar", "nogui"]
         self.lines = []
         self._queue = queue.Queue()
