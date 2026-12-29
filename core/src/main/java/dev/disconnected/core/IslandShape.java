@@ -215,10 +215,16 @@ final class IslandShape implements Landform {
         for (int k = 0; k < 6; k++) {
             double cu = (u(40 + k) - 0.5) * 1.1 * base;
             double cv = (u(46 + k) - 0.5) * 1.1 * base;
+            if (k == 0) {
+                // The first chamber sits near the rim so it opens onto the cliff face.
+                double ao = u(80) * Math.PI * 2;
+                cu = Math.cos(ao) * 0.74 * base;
+                cv = Math.sin(ao) * 0.74 * base;
+            }
             chX[k] = cx + (cu * cosA - cv * sinA) * a;
             chZ[k] = cz + (cu * sinA + cv * cosA) * b;
-            chRx[k] = Math.max(7, (0.10 + 0.10 * u(52 + k)) * a);
-            chRz[k] = Math.max(7, (0.10 + 0.10 * u(58 + k)) * b);
+            chRx[k] = Math.max(7, (0.10 + 0.10 * u(52 + k)) * a * (k == 0 ? 1.3 : 1.0));
+            chRz[k] = Math.max(7, (0.10 + 0.10 * u(58 + k)) * b * (k == 0 ? 1.3 : 1.0));
             chRy[k] = Math.max(4.5, Math.min(14, island.thickness() * (0.14 + 0.08 * u(64 + k))));
             chY[k] = island.minY() + t * (0.30 + 0.25 * u(70 + k));
         }

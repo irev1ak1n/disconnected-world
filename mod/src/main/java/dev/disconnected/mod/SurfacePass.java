@@ -84,6 +84,8 @@ final class SurfacePass {
     final boolean[] steep = new boolean[256];
     final boolean[] steepNear = new boolean[256];
     final int[] groundDest = new int[256];
+    final int[] relOf = new int[256];
+    final boolean[] filled = new boolean[256];
     final int[] fillSrc;
     final int[] fillLo;
     final int[] fillHi;
@@ -353,6 +355,8 @@ final class SurfacePass {
         boolean sculpt = form != null && form.sculpts();
         int rel = sculpt ? flatten(form.relief(wx, wz), wx, wz, s) : 0;
         steep[c] = sculpt && form.steep(wx, wz);
+        relOf[c] = rel;
+        filled[c] = sculpt && fillSrc[slot] >= 0;
         int shift = lift + rel;
         int cap = sculpt ? Math.max(8, head - 18) : head * 2 / 5;
         int over = surface - ref + rel - cap;
@@ -373,6 +377,75 @@ final class SurfacePass {
         int hi = Math.min(canopy[c] + minY + shift + 1, minY + height);
         groundDest[c] = surfaceY;
         mask.set(c, r, lo, Math.max(lo, hi), shift);
+    }
+
+    private static boolean isSeabed(BlockState b) {
+        return b.is(Blocks.SAND) || b.is(Blocks.RED_SAND) || b.is(Blocks.GRAVEL) || b.is(Blocks.CLAY)
+                || b.is(Blocks.DIRT) || b.is(Blocks.MUD);
+    }
+
+    private static boolean isSoil(BlockState b) {
+        return b.is(Blocks.GRASS_BLOCK) || b.is(Blocks.DIRT) || b.is(Blocks.PODZOL) || b.is(Blocks.COARSE_DIRT)
+                || b.is(Blocks.MYCELIUM) || b.is(Blocks.ROOTED_DIRT) || b.is(Blocks.DIRT_PATH);
+    }
+
+    // Ocean floors become grassland; steep ground shows rock; high peaks get snow.
+    void paint(BlockState[] out, boolean[] present, int chunkX, int chunkZ) {
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
+        BlockState dirt = Blocks.DIRT.defaultBlockState();
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        BlockState snow = Blocks.SNOW_BLOCK.defaultBlockState();
+        for (int c = 0; c < 256; c++) {
+            if (!active[c] || !present[c] || groundDest[c] == Integer.MIN_VALUE) {
+                continue;
+            }
+            int i = groundDest[c] - minY;
+            if (i < 3 || i >= height - 2) {
+                continue;
+            }
+            int base = c * height;
+            BlockState top = out[base + i];
+            if (top == null || kind(top) != GROUND) {
+                continue;
+            }
+            int wx = (chunkX << 4) + (c & 15);
+            int wz = (chunkZ << 4) + (c >> 4);
+            if (filled[c] && !nether && !end && isSeabed(top)) {
+                out[base + i] = grass;
+                for (int d = 1; d <= 3; d++) {
+                    if (out[base + i - d] != null && isSeabed(out[base + i - d])) {
+                        out[base + i - d] = dirt;
+                    }
+                }
+                top = grass;
+            }
+            if (nether || end || !isSoil(top) && !top.is(Blocks.STONE) && !top.is(Blocks.GRAVEL)) {
+                continue;
+            }
+            BlockState above = out[base + i + 1];
+            if (above != null && kind(above) == TRUNK) {
+                continue;
+            }
+            boolean peak = relOf[c] >= 22;
+            boolean cliff = steep[c] && relOf[c] >= 4 && ((wx * 73856093 ^ wz * 19349663) & 7) != 0;
+            if (!peak && !cliff) {
+                continue;
+            }
+            out[base + i] = peak ? snow : stone;
+            for (int d = 1; d <= 2; d++) {
+                BlockState below = out[base + i - d];
+                if (below != null && isSoil(below)) {
+                    out[base + i - d] = stone;
+                }
+            }
+            for (int d = 1; d <= 2; d++) {
+                BlockState plant = out[base + i + d];
+                if (plant != null && kind(plant) == OTHER && plant.getFluidState().isEmpty()) {
+                    out[base + i + d] = air;
+                }
+            }
+        }
     }
 
     // Relief fades out within FADE blocks of a surface structure that reaches the local ground.

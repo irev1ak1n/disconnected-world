@@ -158,6 +158,7 @@ public final class ChunkProcessor {
             if (surface.anyActive) {
                 surface.trimTrees(out, present);
                 surface.dryFluids(out, present);
+                surface.paint(out, present, chunkX, chunkZ);
             }
             for (int column = 0; column < 256; column++) {
                 if (!present[column]) {

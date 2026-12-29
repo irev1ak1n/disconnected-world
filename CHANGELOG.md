@@ -13,6 +13,8 @@
 - Cavern islands have chambers and tunnels carved after the rock is placed, never closer than 8 blocks to the ground.
 - Relief fades out around villages, temples, outposts and other surface structures so they keep flat ground.
 - Trees on steep ground and near the island rim are removed together with their leaves instead of being sheared.
+- Ocean floors become grass and dirt, steep ground shows bare rock, and peaks above about 22 blocks of relief get snow.
+- The first cavern chamber sits near the rim so it opens onto the cliff face.
 - `/disconnectedworld status` now starts with the generator in use.
 - Worlds with a stored layout (version 1 or 2) are unchanged.
 
