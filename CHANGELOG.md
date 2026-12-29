@@ -15,6 +15,16 @@
 - Trees on steep ground and near the island rim are removed together with their leaves instead of being sheared.
 - Ocean floors become grass and dirt, steep ground shows bare rock, and peaks above about 22 blocks of relief get snow.
 - The first cavern chamber sits near the rim so it opens onto the cliff face.
+- Whole trees (oak, birch) are planted on former ocean floors, with grass and flowers; every tree is built inside one
+  chunk so none is split at a border.
+- Lush caves: moss, moss carpet, grass and glow-berry vines in cave air under grassy islands, and vines hanging from
+  the underside rim.
+- Nether islands get a theme each: wastes, crimson forest, warped forest, basalt field, soul valley. Crimson and
+  warped islands grow complete huge fungi (stem, wart cap, shroomlight, weeping vines); basalt fields get basalt and
+  blackstone spires; shallow lava pools are dug into the ground.
+- End islands, including made-up end stone terrain, grow complete chorus plants with branches and flowers.
+- Geometry: each plate of a fractured island sits at its own height, and rugged, crescent, arch and cavern islands
+  grow narrow rock towers.
 - `/disconnectedworld status` now starts with the generator in use.
 - Worlds with a stored layout (version 1 or 2) are unchanged.
 

@@ -18,4 +18,7 @@ public interface Landform {
     boolean hollow(int x, int y, int z);
 
     IslandType kind();
+
+    /** Per-island theme 0..4; in the Nether: wastes, crimson, warped, basalt, soul valley. */
+    int flavor();
 }

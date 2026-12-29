@@ -417,6 +417,21 @@ final class IslandShape implements Landform {
             h += m * (Math.pow(ridge, 1.3) * peakAmp + detail * 5);
         }
         h += (noise(id ^ 0x1b873593L, x, z, 6) - 0.5) * 2.0;
+        if (type == IslandType.RUGGED || type == IslandType.CRESCENT || type == IslandType.ARCH
+                || type == IslandType.CAVERN) {
+            // Narrow rock towers rising from the ground.
+            double tower = smooth((noise(id ^ 0x2b3c5d7fL, x, z, 9) - 0.80) / 0.12);
+            h += tower * (type == IslandType.RUGGED ? 24 : 14);
+        }
+        if (ravines > 0) {
+            // Each plate of a fractured island sits at its own height.
+            double wx = x + 0.5 - cx;
+            double wz = z + 0.5 - cz;
+            for (int k = 0; k < ravines; k++) {
+                double proj = wx * ravCos[k] + wz * ravSin[k] - ravOff[k];
+                h += (proj >= 0 ? 1 : -1) * (3 + 6 * u(34 + k));
+            }
+        }
         h *= fade;
         if (terrace > 0) {
             double snapped = Math.round(h / terrace) * (double) terrace;
@@ -451,6 +466,12 @@ final class IslandShape implements Landform {
     @Override
     public boolean carves() {
         return v3 && chambers > 0;
+    }
+
+    @Override
+    public int flavor() {
+        double r = u(90);
+        return r < 0.22 ? 0 : r < 0.52 ? 1 : r < 0.77 ? 2 : r < 0.91 ? 3 : 4;
     }
 
     @Override

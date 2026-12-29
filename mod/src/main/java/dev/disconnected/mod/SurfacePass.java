@@ -85,6 +85,7 @@ final class SurfacePass {
     final boolean[] steepNear = new boolean[256];
     final int[] groundDest = new int[256];
     final int[] relOf = new int[256];
+    final int[] flavor = new int[256];
     final boolean[] filled = new boolean[256];
     final int[] fillSrc;
     final int[] fillLo;
@@ -109,6 +110,7 @@ final class SurfacePass {
         Arrays.fill(ground, -1);
         Arrays.fill(water, -1);
         Arrays.fill(groundDest, Integer.MIN_VALUE);
+        Arrays.fill(flavor, -1);
     }
 
     boolean[] footprint() {
@@ -340,6 +342,12 @@ final class SurfacePass {
                 int top = refTop + field.reliefAt(x, z, refTop - 1);
                 int lo = Math.max(lo0 - 8, top - below);
                 mask.set(c, r, lo, Math.max(lo, top), SYNTH);
+                Landform made = mask.owner(c, r);
+                if (made != null && made.sculpts()) {
+                    flavor[c] = made.flavor();
+                    steep[c] = made.steep(x, z);
+                    groundDest[c] = Math.max(lo, top) - 1;
+                }
             }
             return;
         }
@@ -356,6 +364,7 @@ final class SurfacePass {
         int rel = sculpt ? flatten(form.relief(wx, wz), wx, wz, s) : 0;
         steep[c] = sculpt && form.steep(wx, wz);
         relOf[c] = rel;
+        flavor[c] = sculpt ? form.flavor() : -1;
         filled[c] = sculpt && fillSrc[slot] >= 0;
         int shift = lift + rel;
         int cap = sculpt ? Math.max(8, head - 18) : head * 2 / 5;

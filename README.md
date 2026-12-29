@@ -174,5 +174,8 @@ Compact preset, seed 424242, 256 chunks, 1.21.11, one run: generation 28 s vanil
    them; moving fluid and anything next to open air is removed.
 7. **Structures.** They move with the island's lift. Relief fades out around surface structures to keep their ground flat.
 
-Not implemented: trees generated after the geometry (they are vanilla trees, moved), waterfalls, hanging vegetation,
-dedicated Nether biome islands, chorus on made-up End terrain.
+Added on the final surface: trees on former ocean floors, lush cave and underside vines, Nether island themes with
+fungi, basalt spires and lava pools, End chorus plants.
+
+Not implemented: trees generated after the geometry everywhere (most trees are vanilla trees that move with their
+ground), waterfalls, a from-scratch density surface, dripstone, glowstone clusters, villages sized to every island.

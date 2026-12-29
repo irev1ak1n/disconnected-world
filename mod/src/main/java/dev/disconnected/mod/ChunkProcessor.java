@@ -159,6 +159,8 @@ public final class ChunkProcessor {
                 surface.trimTrees(out, present);
                 surface.dryFluids(out, present);
                 surface.paint(out, present, chunkX, chunkZ);
+                new Flora(surface, height, minY, dimension.equals("minecraft:the_nether"),
+                        dimension.equals("minecraft:the_end")).run(out, present, chunkX, chunkZ);
             }
             for (int column = 0; column < 256; column++) {
                 if (!present[column]) {
