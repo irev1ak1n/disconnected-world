@@ -30,10 +30,14 @@ public enum IslandType {
     NEEDLE_FOREST("needle_forest"),
     FORKED_MESA("forked_mesa"),
     CELESTIAL_CHAIN("celestial_chain"),
+    MICRO("micro"),
     LEGACY("legacy");
 
     /** Families of the current layout; stored version 3 layouts use the first ten, older ones the first five. */
-    public static final int COUNT = 28;
+    public static final int COUNT = 29;
+
+    /** Families up to and including the eighteen of layout version 4; micro islands came with version 5. */
+    public static final int COUNT_V4 = 28;
 
     /** Families that existed before layout version 4. */
     public static final int COUNT_V3 = 10;
@@ -90,13 +94,14 @@ public enum IslandType {
             case NEEDLE_FOREST -> 56;
             case FORKED_MESA -> 48;
             case CELESTIAL_CHAIN -> 40;
+            case MICRO -> 16;
             default -> 0;
         };
     }
 
     /** True for the eighteen families added in layout version 4. */
     public boolean added() {
-        return ordinal() >= COUNT_V3 && this != LEGACY;
+        return ordinal() >= COUNT_V3 && ordinal() < COUNT_V4;
     }
 
     /** Dimension a version 4 family belongs to, or null for families that appear everywhere. */
@@ -106,6 +111,11 @@ public enum IslandType {
         }
         int i = ordinal() - COUNT_V3;
         return i < 6 ? "minecraft:overworld" : i < 12 ? "minecraft:the_nether" : "minecraft:the_end";
+    }
+
+    /** True for the families whose geometry comes from {@link Forms4}. */
+    public boolean sculpted() {
+        return added() || this == MICRO;
     }
 
     public String key() {

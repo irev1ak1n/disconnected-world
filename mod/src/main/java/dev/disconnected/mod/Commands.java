@@ -98,7 +98,7 @@ final class Commands {
                 }
             }
         }
-        out.addAll(List.of("density", "clusterFrequency", "minHGap", "maxHGap", "minVGap", "maxVGap",
+        out.addAll(List.of("density", "clusterFrequency", "microFrequency", "traversalSpacing", "regionalClustering", "minHGap", "maxHGap", "minVGap", "maxVGap",
                 "progressionProtection", "spawnSafety", "fluidMode", "fluidBudget", "endArenaRadius"));
         return List.copyOf(out);
     }
@@ -130,8 +130,9 @@ final class Commands {
                     total == 0 ? 0 : 100 * mix.effectiveWeight(t, dim) / total, s.minWidth(), s.maxWidth(),
                     s.minLength(), s.maxLength(), s.minThickness(), s.maxThickness()));
         }
-        sb.append(String.format("%ncluster frequency %.2f, density %.2f", mix.clusterFrequency(),
-                DisconnectedWorld.settings().layout().density()));
+        sb.append(String.format("%ncluster frequency %.2f, density %.2f, micro frequency %.2f, traversal spacing %.2f, "
+                + "regional clustering %.2f", mix.clusterFrequency(), DisconnectedWorld.settings().layout().density(),
+                mix.microFrequency(), mix.traversalSpacing(), mix.regionalClustering()));
         return reply(source, sb.toString());
     }
 
@@ -200,6 +201,7 @@ final class Commands {
         DisconnectedWorld.Settings s = DisconnectedWorld.settings();
         int version = s.layout().mixed() ? s.layout().mix().version() : 0;
         String generator = switch (version) {
+            case 5 -> "generator: landscape v5 (micro islands, stepping-stone chains, archipelago regions, 28 families)";
             case 4 -> "generator: landscape v4 (28 island families, size classes, regional density, carved caverns)";
             case 3 -> "generator: landscape v3 (ten island families, sculpted relief, carved caverns)";
             case 2 -> "generator: terrain-aware v2 (stored layout of an older world)";

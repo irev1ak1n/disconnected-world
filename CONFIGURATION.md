@@ -4,7 +4,7 @@
 
 | Key | Default | Reloadable | Meaning |
 | --- | --- | --- | --- |
-| `preset` | `varied` | no | `varied` (28 island families), `classic_3d`, `compact`, `extreme`, `massive`, `rectangular`, `disconnected_chunks`, `custom` |
+| `preset` | `varied` | no | `varied` (28 island families plus micro islands), `classic_3d`, `compact`, `extreme`, `massive`, `rectangular`, `disconnected_chunks`, `custom` |
 | `customSeed` | `0` | no | Non-zero replaces the world seed for the island layout only |
 | `island.*` | varied values | no | Used with `preset: custom`: see the island settings below |
 | `progressionProtection` | `true` | yes | Keeps stronghold portal rooms, fortress blaze-spawner rooms, Bastion remnants, End cities and the End arena whole |
@@ -93,6 +93,50 @@ density (45% to 155% of the average), so some regions are crowded and others ope
 (weight x3.5), which makes regions dominated by one kind of landform.
 
 All eighteen can be switched off or retuned with `types.<family>.<key>` like any other family.
+
+## Micro islands, stepping stones and archipelago regions (layout version 5)
+
+New worlds use layout version 5. The 28 families above still decide the large islands; version 5 adds a second pass
+that fills the space around them. Worlds with a stored version 4 or older layout do not get it.
+
+| Island category | Width | Edge-to-edge gap to its neighbour (at `traversalSpacing` 1.0) | How it is made |
+| --- | --- | --- | --- |
+| Micro | 6-15 | 2-6 | `micro` family, lumpy outline over a tapered underside, flat top |
+| Small | 16-40 | 5-12 | `micro` family |
+| Medium | 40-100 | 10-25 | `organic` family |
+| Large, massive | 100+ | 8-24 (the old gap settings) | the 28 families |
+
+- **Satellites.** Every island at least 28 blocks wide gets micro, small and sometimes medium islands around it,
+  roughly one per 36 blocks of its size (at most about eight, more in busy regions), at nearly the same surface height
+  (usually within 3 blocks, sometimes 5-14 higher or lower). About four in ten of them get one or two neighbours of their
+  own, which makes short trails. Gaps are measured from the terrain a shape really keeps, not from its bounding box.
+- **Chains.** After the satellites, each large island is linked to its two or three nearest neighbours (more in chain
+  regions). The closest pair of terrain edges is found, and stepping stones are laid between them along a gently bent
+  path, never more than 3 blocks higher or lower than the previous stone. A height difference of 20 blocks needs about
+  nine stones, so such a chain bends to get enough length. If the stones do not fit, the chain is tried on the other side
+  and then dropped, so there are no half-built chains. A fifth of the stones get a second stone beside them.
+- **Clearance.** A micro island is never placed under another island's overhang (36 blocks of clearance), never inside
+  a neighbour's footprint, and keeps its gap to every large island.
+- **Regions.** Each layout cell and vertical region rolls one pattern: archipelago (many small and medium islands),
+  central mountain (one massive island ringed by fragments), chain region (longer links, bigger height differences),
+  broken range (splintered families dominate), open sky (fewer, sparser) or normal. About 70% of regions have a
+  pattern at `regionalClustering` 1.0.
+- **Spawn.** Near the world origin in the Overworld satellites are 70% more numerous and every island gets one more
+  link. The spawn island must be at least 56 blocks wide.
+- **Surfaces.** Micro islands copy real terrain (soil, stone, ores underneath) but their ground is held within -1 to +2
+  blocks of the planned height. Trees are never kept on ground less than 8 blocks from an island's edge, and leaves
+  with no possible trunk are removed, so micro islands have grass, flowers, bushes and ores but no cut trees.
+  The Nether picks wastes, basalt, crimson, warped or soul sand per micro island.
+
+New settings (island block of the config, `/disconnectedworld set <name> <value>`):
+
+| Setting | Default | Range | Meaning |
+| --- | --- | --- | --- |
+| `microFrequency` | 1.0 | 0-4 | Multiplies the number of satellites; 0 turns the pass off. Also off when `types.micro.enabled` is false |
+| `traversalSpacing` | 1.0 | 0.5-3 | Multiplies the gaps of the table above and between chain stones |
+| `regionalClustering` | 1.0 | 0-3 | How many regions get a pattern; 0 makes every region normal |
+| `density` | 1.0 | up to 4 | As before: scales the large islands |
+| `types.micro.*` | 6-40 wide, 6-20 thick | | Size limits of micro and small islands; the weight is not used |
 
 ## Custom layouts
 

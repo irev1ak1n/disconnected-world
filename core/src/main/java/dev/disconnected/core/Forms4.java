@@ -138,6 +138,10 @@ final class Forms4 {
     private final double[] cMax = new double[MAX_CARVERS * 3];
     private boolean pillars;
     private boolean lushTop;
+    private boolean microLobe;
+    private double microU;
+    private double microV;
+    private double microR;
 
     Forms4(Island island) {
         this.type = island.type();
@@ -205,6 +209,7 @@ final class Forms4 {
             case NEEDLE_FOREST -> initNeedles();
             case FORKED_MESA -> initMesa();
             case CELESTIAL_CHAIN -> initChain();
+            case MICRO -> initMicro();
             default -> {
             }
         }
@@ -262,6 +267,23 @@ final class Forms4 {
 
     private void addRoom(double mu, double y, double mv, double rh, double rv, boolean floor) {
         addCarver(mu, y, mv, mu, y, mv, rh, rv, floor);
+    }
+
+    private void initMicro() {
+        base = 0.80 + 0.08 * u(10);
+        edgeAmp = 0.36;
+        k1 = 0.10 + 0.08 * u(11);
+        k2 = 0.07 + 0.07 * u(12);
+        k3 = 0.05 + 0.05 * u(13);
+        hillAmp = 1.6;
+        peakAmp = 0;
+        // Some micro islands are two merged lumps, so they are not plain ovals.
+        microLobe = u(14) < 0.42;
+        double ang = u(15) * Math.PI * 2;
+        double dist = 0.50 + 0.28 * u(16);
+        microU = Math.cos(ang) * dist;
+        microV = Math.sin(ang) * dist;
+        microR = 0.36 + 0.18 * u(17);
     }
 
     private void initCaldera() {
@@ -894,6 +916,7 @@ final class Forms4 {
             case NEEDLE_FOREST -> needles(x, z, s);
             case FORKED_MESA -> mesa(x, z, s);
             case CELESTIAL_CHAIN -> chain(x, z, s);
+            case MICRO -> micro(x, z, s);
             default -> false;
         };
         if (in) {
@@ -901,6 +924,24 @@ final class Forms4 {
             s[Q] = Math.max(s[Q], (s[RHO] - 0.90) / 0.08);
         }
         return in && s[Q] < 1;
+    }
+
+    // Micro islands: a lumpy outline over a tapered underside, like a piece broken off a larger island.
+    private boolean micro(int x, int z, double[] s) {
+        double edge = edge(x, z);
+        double q = starQ(s, edge);
+        if (microLobe) {
+            double du = (s[U] - microU) / microR;
+            double dv = (s[V] - microV) / (microR * 0.85);
+            q = Math.min(q, Math.sqrt(du * du + dv * dv) + 0.30 * edge);
+        }
+        if (q >= 1) {
+            return false;
+        }
+        s[Q] = q;
+        s[F] = clamp(0.05 + 0.88 * Math.pow(q, 1.2) + under(x, z) * 0.7, 0, 0.97);
+        s[H] = 1.5 * (1 - q * q);
+        return true;
     }
 
     // Overworld and shared ring family
@@ -1604,6 +1645,7 @@ final class Forms4 {
             case INVERTED_FANGS -> r < 0.7 ? 3 : 4;
             case ASH_CAVERN -> r < 0.6 ? 4 : 0;
             case WARPED_SHELVES -> 2;
+            case MICRO -> r < 0.34 ? 0 : r < 0.56 ? 3 : r < 0.74 ? 1 : r < 0.90 ? 2 : 4;
             default -> 0;
         };
     }

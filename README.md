@@ -156,6 +156,15 @@ Compact preset, seed 424242, 256 chunks, 1.21.11, one run: generation 28 s vanil
   restart are exercised with real packets; entering portals, the dragon kill and the credits are driven by server
   commands. A human playthrough is still listed in MANUAL_TEST.md.
 
+## Micro islands and traversal (layout version 5)
+
+After the large islands of a layout cell are placed, a second pass (`Archipelago`) rasters the columns each island really
+keeps, places micro, small and medium islands around them at the configured gaps, and links neighbouring islands with
+chains of stepping stones. It runs inside the same per-cell, per-region build, so results are cached with the cell and
+agree between chunks. Chains never cross a layout cell or a vertical region (192 blocks), so islands on either side of
+such a border are not linked. Heights are planned from each island's reference surface; the real ground of large
+islands also has hills, so a hop can be a block or two off.
+
 ## Added families (layout version 4)
 
 New worlds also get eighteen families that only appear in their own dimension (see `CONFIGURATION.md`). They use the same

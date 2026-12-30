@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class IslandField {
     /** Returned by columnBottom for a column the island does not keep. */
     public static final int CUT = Integer.MIN_VALUE;
-    private static final int CACHE_LIMIT = 8192;
+    private static final int CACHE_LIMIT = 4096;
 
     private final IslandConfig cfg;
     private final long seed;
@@ -35,7 +35,7 @@ public final class IslandField {
         }
         this.cfg = cfg;
         this.seed = Hashing.combine(Hashing.combine(worldSeed, stringHash(dimension)),
-                cfg.mixed() ? (cfg.mix().version() >= 4 ? 0x56415234L : cfg.mix().version() >= 3 ? 0x56415233L : cfg.mix().version() >= 2 ? 0x56415232L : 0x56415249L)
+                cfg.mixed() ? (cfg.mix().version() >= 5 ? 0x56415235L : cfg.mix().version() >= 4 ? 0x56415234L : cfg.mix().version() >= 3 ? 0x56415233L : cfg.mix().version() >= 2 ? 0x56415232L : 0x56415249L)
                         : IslandConfig.ALGORITHM_VERSION);
         this.minY = minY;
         this.maxY = maxY;
@@ -65,6 +65,10 @@ public final class IslandField {
 
     private boolean v4() {
         return cfg.mixed() && cfg.mix().version() >= 4;
+    }
+
+    private boolean v5() {
+        return cfg.mixed() && cfg.mix().version() >= 5;
     }
 
     private IslandType[] order() {
@@ -177,7 +181,7 @@ public final class IslandField {
     }
 
 
-    private record Box(int x0, int y0, int z0, int x1, int y1, int z1) {
+    record Box(int x0, int y0, int z0, int x1, int y1, int z1) {
         boolean conflicts(Box o, int gh, int gv) {
             return x0 < o.x1 + gh && o.x0 < x1 + gh && z0 < o.z1 + gh && o.z0 < z1 + gh
                     && y0 < o.y1 + gv && o.y0 < y1 + gv;
@@ -207,6 +211,9 @@ public final class IslandField {
 
     /** Cumulative shares of the size classes small, medium, large, massive and legendary. */
     private static final double[] CLASS_EDGE = {0.20, 0.55, 0.85, 0.97, 1.0};
+
+    /** Layout version 5 picks small and medium sizes more often, since micro islands fill the space between. */
+    private static final double[] CLASS_EDGE_V5 = {0.26, 0.62, 0.89, 0.985, 1.0};
 
     /** Where each size class starts and ends inside a family's size range. */
     private static final double[] CLASS_FROM = {0.0, 0.18, 0.45, 0.76, 0.93};
@@ -246,6 +253,15 @@ public final class IslandField {
                     }
                 }
             }
+            Archipelago.Plan plan = v5() ? Archipelago.Plan.of(rh, cfg.mix().regionalClustering()) : null;
+            if (plan != null && plan.broken()) {
+                // Broken mountain ranges: the splintered families dominate the region.
+                for (IslandType type : new IslandType[]{IslandType.FRACTURED, IslandType.RUGGED,
+                        IslandType.SHATTERED_CONTINENT, IslandType.TWIN_RIFT, IslandType.CRIMSON_LABYRINTH,
+                        IslandType.FORKED_MESA}) {
+                    weight[type.ordinal()] *= 3.0;
+                }
+            }
             double regionTotal = 0;
             for (double w : weight) {
                 regionTotal += w;
@@ -256,8 +272,10 @@ public final class IslandField {
             int n;
             if (v2()) {
                 // Aim for roughly a third of the area covered, whatever the configured sizes are.
-                double want = (v4() ? 0.62 * regional : 0.42) * cfg.density() * (double) macro * macro
-                        / meanArea(weight);
+                double bias = plan == null ? 0 : plan.smallBias();
+                double scale = plan == null ? 1.0 : (0.78 - 0.1 * Math.min(bias, 1.5)) / plan.main();
+                double want = (v5() ? 0.66 * regional : v4() ? 0.62 * regional : 0.42) * cfg.density() * (double) macro
+                        * macro / (meanArea(weight) * scale);
                 n = (int) want + (Hashing.unit(Hashing.combine(rh, 1)) < want - (int) want ? 1 : 0);
             } else {
                 double scale = (double) macro * macro / (160.0 * 160.0);
@@ -277,13 +295,34 @@ public final class IslandField {
             }
             List<Box> placed = new ArrayList<>();
             int serial = 0;
+            int firstMain = out.size();
+            double bias = plan == null ? 0 : plan.smallBias();
+            if (plan != null && plan.central()) {
+                // A massive central mountain; the satellite pass then rings it with fragments.
+                List<IslandType> big = new ArrayList<>();
+                for (IslandType type : order()) {
+                    if (weight[type.ordinal()] > 0 && type != IslandType.CLUSTER
+                            && cfg.mix().of(type).maxWidth() >= 300) {
+                        big.add(type);
+                    }
+                }
+                if (!big.isEmpty()) {
+                    IslandType type = big.get((int) (Hashing.unit(Hashing.combine(rh, 7)) * big.size()));
+                    serial = placeSingle(type, Hashing.of(rh, 99, type.ordinal(), 0, 0), area, placed, out, cellX,
+                            cellZ, region, serial, 0, 3);
+                }
+            }
             for (IslandType type : order()) {
                 for (int k = 0; k < counts[type.ordinal()]; k++) {
                     long sh = Hashing.of(rh, 100, type.ordinal(), k, 0);
                     serial = type == IslandType.CLUSTER
                             ? placeCluster(sh, area, placed, out, cellX, cellZ, region, serial)
-                            : placeSingle(type, sh, area, placed, out, cellX, cellZ, region, serial);
+                            : placeSingle(type, sh, area, placed, out, cellX, cellZ, region, serial, bias, -1);
                 }
+            }
+            if (plan != null) {
+                serial = new Archipelago(this, cfg, dimension, area, cellX, cellZ, region, rh, plan, out, serial)
+                        .run(firstMain);
             }
         }
         out.sort(Comparator.comparingInt(Island::index));
@@ -322,7 +361,7 @@ public final class IslandField {
     }
 
     private int placeSingle(IslandType type, long sh, Box area, List<Box> placed, List<Island> out, int cellX,
-                            int cellZ, int region, int serial) {
+                            int cellZ, int region, int serial, double bias, int forceClass) {
         TypeSettings t = cfg.mix().of(type);
         double shrink = 1.0;
         for (int attempt = 0; attempt < 36; attempt++) {
@@ -346,9 +385,16 @@ public final class IslandField {
                 l = Math.max(t.minLength(), Math.min(t.maxLength(), l));
             } else if (v4()) {
                 double roll = Hashing.unit(Hashing.combine(ah, 11));
+                if (v5()) {
+                    roll = Math.pow(roll, 1.0 + bias);
+                }
+                double[] edges = v5() ? CLASS_EDGE_V5 : CLASS_EDGE;
                 int cls = 0;
-                while (cls < 4 && roll >= CLASS_EDGE[cls]) {
+                while (cls < 4 && roll >= edges[cls]) {
                     cls++;
+                }
+                if (forceClass >= 0) {
+                    cls = forceClass;
                 }
                 double q = CLASS_FROM[cls] + (CLASS_TO[cls] - CLASS_FROM[cls]) * Hashing.unit(Hashing.combine(ah, 12));
                 double q2 = Math.max(0, Math.min(1, q + (Hashing.unit(Hashing.combine(ah, 13)) - 0.5) * 0.3));
@@ -404,7 +450,7 @@ public final class IslandField {
         return true;
     }
 
-    private Island island(long sh, IslandType type, long group, int cellX, int cellZ, int region, int serial, Box b,
+    Island island(long sh, IslandType type, long group, int cellX, int cellZ, int region, int serial, Box b,
                           int head) {
         long ih = Hashing.combine(sh, 5000 + serial);
         if (head > 0) {
@@ -715,7 +761,7 @@ public final class IslandField {
     }
 
     /** Kept [lo, hi) pairs of one island in column (x, z), written to out; returns the pair count. */
-    private int ranges(Island island, int x, int z, int[] out) {
+    int ranges(Island island, int x, int z, int[] out) {
         if (island.type() != IslandType.LEGACY) {
             return shape(island).ranges(x, z, out);
         }

@@ -1,6 +1,7 @@
 package dev.disconnected.mod;
 
 import dev.disconnected.core.IslandField;
+import dev.disconnected.core.IslandType;
 import dev.disconnected.core.Landform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
@@ -290,6 +291,24 @@ final class SurfacePass {
         for (int c = 0; c < 256; c++) {
             depth[c] = d[((c >> 4) + MARGIN) * size + (c & 15) + MARGIN];
         }
+        depthWindow = d;
+    }
+
+    private int[] depthWindow;
+
+    // True when a trunk could stand within leaf reach: some column near c, even in a neighbour chunk, is deep enough.
+    private boolean deepNear(int c) {
+        int size = 16 + 2 * MARGIN;
+        int cx = (c & 15) + MARGIN;
+        int cz = (c >> 4) + MARGIN;
+        for (int dz = -6; dz <= 6; dz++) {
+            for (int dx = -6; dx <= 6; dx++) {
+                if (depthWindow[(cz + dz) * size + cx + dx] >= MARGIN - 2) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // A pond is shallow water well inside the island whose banks reach the water line.
@@ -376,6 +395,12 @@ final class SurfacePass {
         int shift = lift + rel;
         int cap = sculpt ? Math.max(8, head - 18) : head * 2 / 5;
         int over = surface - ref + rel - cap;
+        if (sculpt && form.kind() == IslandType.MICRO) {
+            // Stepping stones stay close to their planned height instead of copying a vanilla hillside.
+            int dv = Math.max(-1, Math.min(2, surface - ref));
+            shift += dv - (surface - ref);
+            over = 0;
+        }
         if (over > 0) {
             shift -= (int) Math.round(over * 0.6);
         }
@@ -500,7 +525,7 @@ final class SurfacePass {
                 byte k = kind(state);
                 if (k == TRUNK && (depth[c] < MARGIN - 2 || steep[c])) {
                     out[base + i] = Blocks.AIR.defaultBlockState();
-                } else if (k == CANOPY && !nearEdge && !trunkNear(out, present, lx, lz, i)) {
+                } else if (k == CANOPY && (!nearEdge && !trunkNear(out, present, lx, lz, i) || !deepNear(c))) {
                     out[base + i] = Blocks.AIR.defaultBlockState();
                 }
             }
@@ -516,7 +541,8 @@ final class SurfacePass {
             boolean nearEdge = lx < 6 || lx > 9 || lz < 6 || lz > 9;
             for (int i = 0; i < height; i++) {
                 BlockState state = out[base + i];
-                if (state != null && kind(state) == CANOPY && !nearEdge && !trunkNear(out, present, lx, lz, i)) {
+                if (state != null && kind(state) == CANOPY
+                        && (!nearEdge && !trunkNear(out, present, lx, lz, i) || !deepNear(c))) {
                     out[base + i] = Blocks.AIR.defaultBlockState();
                 }
             }

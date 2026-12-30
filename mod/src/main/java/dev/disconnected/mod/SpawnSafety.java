@@ -115,7 +115,8 @@ final class SpawnSafety {
         }
         List<Candidate> candidates = new ArrayList<>();
         for (Island island : field.inArea(-radius, -radius, radius, radius)) {
-            if (island.width() >= 10 && island.length() >= 10) {
+            int least = field.layoutVersion() >= 5 ? 56 : 10;
+            if (island.width() >= least && island.length() >= least) {
                 int tier = tier(level, island);
                 if (tier <= maxTier) {
                     candidates.add(new Candidate(island, tier));

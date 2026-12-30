@@ -92,6 +92,15 @@ public record IslandConfig(
         if (!(mix.clusterFrequency() >= 0 && mix.clusterFrequency() <= 10)) {
             return "clusterFrequency must be between 0 and 10";
         }
+        if (!(mix.microFrequency() >= 0 && mix.microFrequency() <= 4)) {
+            return "microFrequency must be between 0 and 4";
+        }
+        if (!(mix.traversalSpacing() >= 0.5 && mix.traversalSpacing() <= 3)) {
+            return "traversalSpacing must be between 0.5 and 3";
+        }
+        if (!(mix.regionalClustering() >= 0 && mix.regionalClustering() <= 3)) {
+            return "regionalClustering must be between 0 and 3";
+        }
         boolean any = false;
         for (IslandType type : IslandType.values()) {
             if (type == IslandType.LEGACY) {

@@ -107,6 +107,12 @@ biomes, ores and structures differ between versions as they do in vanilla.
 All nine jars were rebuilt with the new generation and **compile only**. Nothing was started or tested at runtime after
 the redesign. The "smoke" results above were measured on the previous layout and do not cover the new generation.
 
+## Status after micro islands and stepping stones (layout version 5)
+
+- Minecraft 26.3: jar compiled with `assemble`. Nothing was run, so layout version 5 has no runtime result, including
+  its generation time and island counts.
+- The other eight jars in `dist/` are older builds and are not rebuilt.
+
 ## Status after the added families (layout version 4)
 
 - Minecraft 26.3: jar compiled with `assemble`. No test, server or client was run, so nothing of layout version 4 has

@@ -21,7 +21,7 @@ public final class ConfigFile {
               "fluidMode": "controlled",
               "fluidBudget": 300,
               "island": {
-                "_comment": "Only used when preset is custom. Layout changes need a new world. Add a types block for the 28 island families; the last 18 only appear in their own dimension.",
+                "_comment": "Only used when preset is custom. Layout changes need a new world. Add a types block for the island families; 18 of them only appear in their own dimension. micro sets the size of micro islands; its weight is unused.",
                 "minWidth": 6, "maxWidth": 760,
                 "minLength": 6, "maxLength": 760,
                 "minThickness": 6, "maxThickness": 96,
@@ -30,6 +30,9 @@ public final class ConfigFile {
                 "regionHeight": 192,
                 "density": 1.0,
                 "clusterFrequency": 1.0,
+                "microFrequency": 1.0,
+                "traversalSpacing": 1.0,
+                "regionalClustering": 1.0,
                 "types": {
                   "organic": {"enabled": true, "weight": 20, "minWidth": 32, "maxWidth": 140, "minLength": 32, "maxLength": 140, "minThickness": 18, "maxThickness": 38},
                   "massive": {"enabled": true, "weight": 15, "minWidth": 128, "maxWidth": 420, "minLength": 128, "maxLength": 420, "minThickness": 40, "maxThickness": 72},
@@ -58,7 +61,8 @@ public final class ConfigFile {
                   "hollow_geode": {"enabled": true, "weight": 12, "minWidth": 100, "maxWidth": 280, "minLength": 100, "maxLength": 280, "minThickness": 56, "maxThickness": 84},
                   "needle_forest": {"enabled": true, "weight": 18, "minWidth": 120, "maxWidth": 360, "minLength": 120, "maxLength": 360, "minThickness": 56, "maxThickness": 90},
                   "forked_mesa": {"enabled": true, "weight": 14, "minWidth": 140, "maxWidth": 380, "minLength": 140, "maxLength": 380, "minThickness": 36, "maxThickness": 64},
-                  "celestial_chain": {"enabled": true, "weight": 14, "minWidth": 260, "maxWidth": 700, "minLength": 120, "maxLength": 320, "minThickness": 24, "maxThickness": 46}
+                  "celestial_chain": {"enabled": true, "weight": 14, "minWidth": 260, "maxWidth": 700, "minLength": 120, "maxLength": 320, "minThickness": 24, "maxThickness": 46},
+                  "micro": {"enabled": true, "weight": 10, "minWidth": 6, "maxWidth": 40, "minLength": 6, "maxLength": 40, "minThickness": 6, "maxThickness": 20}
                 }
               }
             }
@@ -155,6 +159,15 @@ public final class ConfigFile {
         if (o.has("clusterFrequency")) {
             mix = mix.withClusterFrequency(o.get("clusterFrequency").getAsDouble());
         }
+        if (o.has("microFrequency")) {
+            mix = mix.withMicroFrequency(o.get("microFrequency").getAsDouble());
+        }
+        if (o.has("traversalSpacing")) {
+            mix = mix.withTraversalSpacing(o.get("traversalSpacing").getAsDouble());
+        }
+        if (o.has("regionalClustering")) {
+            mix = mix.withRegionalClustering(o.get("regionalClustering").getAsDouble());
+        }
         if (o.has("types")) {
             JsonObject types = o.getAsJsonObject("types");
             for (String key : types.keySet()) {
@@ -193,6 +206,9 @@ public final class ConfigFile {
         o.addProperty("shape", c.shape().name().toLowerCase());
         if (c.mixed()) {
             o.addProperty("clusterFrequency", c.mix().clusterFrequency());
+            o.addProperty("microFrequency", c.mix().microFrequency());
+            o.addProperty("traversalSpacing", c.mix().traversalSpacing());
+            o.addProperty("regionalClustering", c.mix().regionalClustering());
             JsonObject types = new JsonObject();
             for (IslandType type : IslandType.values()) {
                 if (type == IslandType.LEGACY) {

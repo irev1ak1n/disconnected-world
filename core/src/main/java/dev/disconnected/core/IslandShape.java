@@ -82,7 +82,7 @@ final class IslandShape implements Landform {
 
     IslandShape(Island island, boolean v3) {
         this.island = island;
-        this.forms = island.type().added() ? new Forms4(island) : null;
+        this.forms = island.type().sculpted() ? new Forms4(island) : null;
         this.v3 = v3;
         this.type = island.type();
         this.id = island.id();

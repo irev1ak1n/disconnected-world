@@ -2,6 +2,21 @@
 
 ## 0.1.0 (release candidate, not published)
 
+### Micro islands, stepping stones and archipelago regions (layout version 5)
+
+- New worlds use layout version 5; stored version 1 to 4 layouts are unchanged.
+- New `micro` family (6-40 blocks wide) with a lumpy outline, a tapered underside and a nearly flat top.
+- Every island of 28 blocks or more gets micro, small and medium satellites at similar heights, with edge-to-edge gaps
+  of 2-6, 5-12 and 10-25 blocks; some satellites grow their own short trails.
+- Stepping-stone chains link each large island to its nearest neighbours, bending to climb or descend, with at most
+  3 blocks between consecutive stones; some stones have a second lane.
+- Six region patterns (archipelago, central mountain, chain region, broken range, open sky, normal), more small and
+  medium large-island sizes, and about 5% more covered area.
+- Spawn island must be at least 56 blocks wide and gets more satellites and links.
+- Trees are removed from ground close to an island's edge together with leaves that no trunk can hold.
+- New settings `microFrequency`, `traversalSpacing`, `regionalClustering`.
+- `/disconnectedworld status` reports `landscape v5`.
+
 ### Eighteen added island families (layout version 4)
 
 - Six Overworld, six Nether and six End families, each with its own geometry: sky caldera, twin rift, stone arch,
