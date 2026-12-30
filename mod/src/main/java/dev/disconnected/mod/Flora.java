@@ -277,7 +277,7 @@ final class Flora {
         if (sp.filled[c] && top.is(Blocks.GRASS_BLOCK) && free(c, g + 1) && !sp.steep[c]) {
             double r = unit(wx, wz, 11);
             if (r < 0.16) {
-                put(c, g + 1, Blocks.SHORT_GRASS.defaultBlockState());
+                put(c, g + 1, GrassCompat.tuft());
             } else if (r < 0.185) {
                 put(c, g + 1, Blocks.DANDELION.defaultBlockState());
             } else if (r < 0.21) {
@@ -307,7 +307,7 @@ final class Flora {
                     if (q < 0.45) {
                         put(c, i, Blocks.MOSS_CARPET.defaultBlockState());
                     } else if (q < 0.60) {
-                        put(c, i, Blocks.SHORT_GRASS.defaultBlockState());
+                        put(c, i, GrassCompat.tuft());
                     }
                 }
             }

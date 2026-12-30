@@ -2,6 +2,17 @@
 
 ## 0.1.0 (release candidate, not published)
 
+### Release build
+
+- 20 Minecraft versions from 1.20 to 26.3 with 10 jars. All ten compile with the final generation (layout version 5);
+  none was started by the build, so nothing is runtime-verified there. See COMPATIBILITY.md.
+- Minecraft 1.20.2 now has its own jar (built against 1.20.2 and Fabric API 0.91.6). The older 1.20.4 jar crashed on 1.20.2.
+- New compat layers `grass-old` and `grass-short` for the grass tuft block, which was `GRASS` before 1.20.3; the
+  Minecraft 1.20 and 1.20.1 jars did not compile without them.
+- `tools/make_dist.py` checks every jar's metadata, writes `dist/SHA256SUMS`, `dist/COMPATIBILITY.md` and
+  `dist/INSTALL.txt`, and moves other files out of `dist/` to `build/dist-archive/`.
+- Documentation rewritten for layout version 5; CURSEFORGE.md and MODRINTH.md hold the upload text.
+
 ### Micro islands, stepping stones and archipelago regions (layout version 5)
 
 - New worlds use layout version 5; stored version 1 to 4 layouts are unchanged.
@@ -94,7 +105,7 @@
 
 ### Versions
 - Added Minecraft 1.20.1 and 1.21.1 next to 1.21.11 and 26.3, with feature parity (see COMPATIBILITY.md).
-- 19 Minecraft versions (1.20.2 not supported) from 1.20 to 26.3 are targeted with 9 jars. Each jar declares the versions it runs on.
+- Minecraft 1.20 to 26.3 are targeted. Each jar declares the versions it runs on (see COMPATIBILITY.md for the final count).
 
 ### Tests and tools
 - `IslandDistributionTest`: width and length are uniform over their range (chi-square), thickness covers its range with

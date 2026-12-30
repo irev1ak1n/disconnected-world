@@ -11,9 +11,27 @@
       "be-plain",
       "pos-field",
       "pipeline-classic",
-      "fluid-budget"
+      "fluid-budget",
+      "grass-old"
     ],
     "range": ">=1.20 <=1.20.1"
+  },
+  "1.20.2": {
+    "java": 17,
+    "fabricApi": "0.91.6+1.20.2",
+    "layers": [
+      "names-legacy",
+      "spawn-legacy",
+      "tags-get",
+      "chunk-classic",
+      "nbt-classic",
+      "be-plain",
+      "pos-field",
+      "pipeline-classic",
+      "fluid-budget",
+      "grass-old"
+    ],
+    "range": "1.20.2"
   },
   "1.20.4": {
     "java": 17,
@@ -27,7 +45,8 @@
       "be-plain",
       "pos-field",
       "pipeline-classic",
-      "fluid-budget"
+      "fluid-budget",
+      "grass-short"
     ],
     "range": ">=1.20.3 <=1.20.4"
   },
@@ -43,7 +62,8 @@
       "be-registry",
       "pos-field",
       "pipeline-status",
-      "fluid-budget"
+      "fluid-budget",
+      "grass-short"
     ],
     "range": ">=1.20.5 <=1.20.6"
   },
@@ -59,7 +79,8 @@
       "be-registry",
       "pos-field",
       "pipeline-pyramid",
-      "fluid-budget"
+      "fluid-budget",
+      "grass-short"
     ],
     "range": ">=1.21 <=1.21.1"
   },
@@ -75,7 +96,8 @@
       "be-registry",
       "pos-field",
       "pipeline-pyramid",
-      "fluid-budget"
+      "fluid-budget",
+      "grass-short"
     ],
     "range": ">=1.21.2 <=1.21.4"
   },
@@ -91,7 +113,8 @@
       "be-registry",
       "pos-field",
       "pipeline-pyramid",
-      "fluid-budget"
+      "fluid-budget",
+      "grass-short"
     ],
     "range": ">=1.21.5 <=1.21.8"
   },
@@ -107,7 +130,8 @@
       "be-registry",
       "pos-field",
       "pipeline-pyramid",
-      "fluid-budget"
+      "fluid-budget",
+      "grass-short"
     ],
     "range": ">=1.21.9 <=1.21.10"
   },
@@ -123,7 +147,8 @@
       "be-registry",
       "pos-field",
       "pipeline-pyramid",
-      "fluid-budget"
+      "fluid-budget",
+      "grass-short"
     ],
     "range": "1.21.11"
   },
@@ -139,7 +164,8 @@
       "be-registry",
       "pos-record",
       "pipeline-pyramid",
-      "fluid-budget"
+      "fluid-budget",
+      "grass-short"
     ],
     "range": "26.3"
   }

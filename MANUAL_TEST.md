@@ -1,7 +1,8 @@
 # Manual gameplay checklist
 
-Run with a real client on each of 1.20.1, 1.21.1, 1.21.11 and 26.3 (new world per version, default settings).
-The automated scripts use scripted bots and cannot cover these.
+Run with a real client on every jar you intend to release (1.20.1, 1.20.2, 1.20.4, 1.20.6, 1.21.1, 1.21.4, 1.21.8, 1.21.10,
+1.21.11, 26.3; new world per version, default settings). Only 26.3 has been played so far. Start with 1.20.2, which has
+never been run. `/disconnectedworld status` must say `landscape v5`.
 
 **Start**
 1. You spawn on a grass island with trees nearby, standing on solid ground and not in a plant; try a few seeds, including
@@ -25,14 +26,20 @@ The automated scripts use scripted bots and cannot cover these.
 
 Note anything that differs between versions.
 
-## Island overhaul checklist (new default layout "varied")
+## Layout version 5 checklist (28 families, micro islands, stepping stones)
 
-Jars are in `D:\disconnected-world\dist`. Use a fresh world and Fabric API.
+Use a fresh world and the matching Fabric API.
 
-1. Create a world, `/disconnectedworld types` lists organic, massive, fragment, rugged and cluster.
-2. `/disconnectedworld locate <type>` for each type, fly there, check the look: organic irregular, massive large with mountains and caves, fragment thin and long, rugged arches and cavities, cluster with satellites.
-3. Spawn is safe, no falling at join. Check the Nether and the End look different and have no grass or trees.
-4. Find a stronghold, then the End portal frames. Visit a fortress and a bastion.
-5. `/disconnectedworld config set types.organic.weight 50` then `config reset`. Existing chunks must not change.
-6. Quit and reload the world, islands stay the same. Two players on a server both join.
-7. Note any water or lava flooding, lag when exploring fast, or islands touching.
+1. `/disconnectedworld status` starts with `generator: landscape v5`. `/disconnectedworld types` lists the 28 families and micro.
+2. Overworld: `/disconnectedworld locate <family>` for sky_caldera, twin_rift, stone_arch, terraced_highlands,
+   hanging_gardens and shattered_continent; the shape should match its name. Water pools sit in terraces, no floating water.
+3. Nether: the six Nether families, lava only inside basins, fungi and vines on crimson and warped, no floating lava.
+4. End: the six End families, the central island and dragon fight untouched, chorus plants whole.
+5. Survival from spawn: spawn island is large with trees, small islands and stepping stones lead away from it, you can reach
+   a large island with short bridges or jumps, no Elytra needed. Note any gap that cannot be crossed in the first area.
+6. Micro islands: no cut trees, no floating canopies, solid ground to stand on, some ores underneath.
+7. Look at and under islands: report flat bare stone or deepslate slabs (a known limitation), floating leaves or vines, half trees at the edges.
+8. `config set microFrequency 0` then `config reset`: only affects new worlds; reload keeps the existing world unchanged.
+9. Quit and reload: islands stay the same. Two players on a server both join and see the same islands.
+10. Nether portal, fortress, bastion, stronghold and End portal are reachable as in the progression list above.
+11. Note chunk generation speed when flying fast across new cells; the first load of a cell is heavier.

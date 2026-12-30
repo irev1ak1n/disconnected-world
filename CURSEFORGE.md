@@ -5,10 +5,10 @@ the steps to do it by hand.
 
 ## 1. Prepare the files
 
-1. Build the nine jars (see the build commands in README.md).
-2. Run `python tools/make_dist.py`. It copies the jars to `dist/`, writes `dist/SHA256SUMS` and prints which Minecraft
-   versions each jar covers.
-3. Check that every Status in [COMPATIBILITY.md](COMPATIBILITY.md) is filled in and nothing is marked `fail`.
+1. Build all ten jars with `./gw.ps1 assemble` (never `build`, which runs tests).
+2. Run `python tools/make_dist.py`. It checks each jar, copies the jars to `dist/`, writes `dist/SHA256SUMS` and
+   `dist/COMPATIBILITY.md`, and prints which Minecraft versions each jar covers.
+3. Read [COMPATIBILITY.md](COMPATIBILITY.md): every jar is "compiled, not run". Use Beta as the release type until you have started the jars you care about.
 4. Optionally verify a jar: `sha256sum -c dist/SHA256SUMS` (or compare with `Get-FileHash` on Windows).
 
 ## 2. Project page (first time only)
@@ -17,7 +17,7 @@ the steps to do it by hand.
 | --- | --- |
 | Project name | Disconnected World |
 | Category | World Gen (and Mods > Server Utility if you want a second tag) |
-| Summary | Server-side Fabric mod that turns the world into floating islands in three dimensions. Five island types, no client mod needed. |
+| Summary | Server-side Fabric mod that turns the Overworld, Nether and End into floating islands. 28 island families, micro islands and stepping-stone chains, no client mod needed. |
 | Description | Use the text of README.md: the island types table, install steps and commands. Say that it is server side and that a new world is required. |
 | Source / issues link | The repository URL |
 | License | As in the LICENSE file |
@@ -25,7 +25,7 @@ the steps to do it by hand.
 
 ## 3. Upload one file per jar
 
-Upload each of the nine jars as a separate file. For each file set:
+Upload each of the ten jars as a separate file. For each file set:
 
 - **Game versions**: every Minecraft version the jar covers. The table below is the list.
 - **Mod loader**: Fabric.
@@ -38,6 +38,7 @@ Upload each of the nine jars as a separate file. For each file set:
 | Jar file | Game versions | Java |
 | --- | --- | --- |
 | `disconnected-world-mc1.20.1-0.1.0.jar` | 1.20, 1.20.1 | Java 17 |
+| `disconnected-world-mc1.20.2-0.1.0.jar` | 1.20.2 | Java 17 |
 | `disconnected-world-mc1.20.4-0.1.0.jar` | 1.20.3, 1.20.4 | Java 17 |
 | `disconnected-world-mc1.20.6-0.1.0.jar` | 1.20.5, 1.20.6 | Java 21 |
 | `disconnected-world-mc1.21.1-0.1.0.jar` | 1.21, 1.21.1 | Java 21 |
@@ -48,18 +49,22 @@ Upload each of the nine jars as a separate file. For each file set:
 | `disconnected-world-mc26.3-0.1.0.jar` | 26.3 | Java 25 |
 
 Do not select a game version that is not in a jar's row: the jar's `fabric.mod.json` would refuse to load there.
-If a version is marked `fail` or still `TBD` in COMPATIBILITY.md, leave it out of that file's game versions.
+1.20.2 has never been started; leave it out or upload it as Alpha if you prefer.
 
 ## 4. Changelog text
 
     Disconnected World 0.1.0
 
-    - New default layout "varied" with five island types: organic, massive, fragment, rugged and cluster.
-    - Natural island shapes with curved undersides, cliffs, arches, caves and joined lobes.
-    - Per type settings: enable, weight and size ranges, plus density and cluster frequency.
-    - New commands: /disconnectedworld types, config show, config set, config reset. locate accepts a type name.
-    - The layout is frozen per world. Config changes only apply to new worlds.
-    - Server side: clients do not need the mod. Create a new world.
+    - The Overworld, Nether and End become floating islands, stacked in three dimensions.
+    - 28 island families: 10 shared, 6 Overworld, 6 Nether and 6 End families, each with its own 3D shape.
+    - Micro, small and medium islands around every large island, stepping-stone chains between neighbours,
+      region patterns (archipelagos, central mountains, chains, broken ranges, open sky).
+    - Natural surfaces: real terrain on the islands, trees, lush caves, vines, fungi, chorus plants, sealed pools.
+    - Spawn on a large surface island; progression, fortresses, bastions, strongholds and the End are kept.
+    - Commands: /disconnectedworld status, types, locate, config and more. Settings for density, micro islands,
+      traversal spacing and regional clustering.
+    - Server side: clients do not need the mod. Create a new world; the layout is fixed per world.
+    - All jars are compiled; most are not yet tested in game (see the compatibility notes).
 
 ## 5. Checksums
 
