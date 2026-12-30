@@ -35,7 +35,7 @@ public final class IslandField {
         }
         this.cfg = cfg;
         this.seed = Hashing.combine(Hashing.combine(worldSeed, stringHash(dimension)),
-                cfg.mixed() ? (cfg.mix().version() >= 3 ? 0x56415233L : cfg.mix().version() >= 2 ? 0x56415232L : 0x56415249L)
+                cfg.mixed() ? (cfg.mix().version() >= 4 ? 0x56415234L : cfg.mix().version() >= 3 ? 0x56415233L : cfg.mix().version() >= 2 ? 0x56415232L : 0x56415249L)
                         : IslandConfig.ALGORITHM_VERSION);
         this.minY = minY;
         this.maxY = maxY;
@@ -63,8 +63,12 @@ public final class IslandField {
         return cfg.mixed() ? cfg.mix().version() : 0;
     }
 
+    private boolean v4() {
+        return cfg.mixed() && cfg.mix().version() >= 4;
+    }
+
     private IslandType[] order() {
-        return v3() ? PLACE_ORDER_V3 : PLACE_ORDER;
+        return v4() ? PLACE_ORDER_V4 : v3() ? PLACE_ORDER_V3 : PLACE_ORDER;
     }
 
     public String dimension() {
@@ -187,8 +191,26 @@ public final class IslandField {
             IslandType.CRESCENT, IslandType.RUGGED, IslandType.CAVERN, IslandType.ARCH, IslandType.PLATEAU,
             IslandType.ORGANIC, IslandType.FRAGMENT};
 
+    private static final IslandType[] PLACE_ORDER_V4 = {IslandType.SHATTERED_CONTINENT, IslandType.FRACTURED,
+            IslandType.SKY_CALDERA, IslandType.TWIN_RIFT, IslandType.BROKEN_HALO, IslandType.CELESTIAL_CHAIN,
+            IslandType.MASSIVE, IslandType.FORKED_MESA, IslandType.CLUSTER, IslandType.CRESCENT,
+            IslandType.TERRACED_HIGHLANDS, IslandType.CRIMSON_LABYRINTH, IslandType.WARPED_SHELVES,
+            IslandType.NEEDLE_FOREST, IslandType.RUGGED, IslandType.CAVERN, IslandType.ARCH,
+            IslandType.STONE_ARCH, IslandType.CATHEDRAL_ARCHES, IslandType.HOLLOW_GEODE, IslandType.ASH_CAVERN,
+            IslandType.BASALT_ORGAN, IslandType.MAGMA_CALDERA, IslandType.INVERTED_FANGS,
+            IslandType.HANGING_GARDENS, IslandType.PLATEAU, IslandType.ORGANIC, IslandType.FRAGMENT};
+
     /** Large types are sometimes dropped when a cell is crowded; picking them a bit more often evens that out. */
-    private static final double[] PLACEMENT_LOSS = {1.0, 1.12, 1.0, 1.0, 1.25, 1.2, 1.05, 1.05, 1.1, 1.05};
+    private static final double[] PLACEMENT_LOSS = {1.0, 1.12, 1.0, 1.0, 1.25, 1.2, 1.05, 1.05, 1.1, 1.05,
+            1.12, 1.1, 1.05, 1.05, 1.05, 1.25, 1.05, 1.05, 1.1, 1.05, 1.05, 1.05,
+            1.12, 1.05, 1.05, 1.05, 1.1, 1.25};
+
+    /** Cumulative shares of the size classes small, medium, large, massive and legendary. */
+    private static final double[] CLASS_EDGE = {0.20, 0.55, 0.85, 0.97, 1.0};
+
+    /** Where each size class starts and ends inside a family's size range. */
+    private static final double[] CLASS_FROM = {0.0, 0.18, 0.45, 0.76, 0.93};
+    private static final double[] CLASS_TO = {0.18, 0.45, 0.76, 0.93, 1.0};
 
     /** How many selections one layout cell makes per vertical region at density 1. */
     private static final int BASE_SELECTIONS = 12;
@@ -205,15 +227,37 @@ public final class IslandField {
             weight[type.ordinal()] = cfg.mix().effectiveWeight(type, dimension) * PLACEMENT_LOSS[type.ordinal()];
             total += weight[type.ordinal()];
         }
+        double[] baseWeight = weight.clone();
         for (int region = 0; region < regions; region++) {
             long rh = Hashing.of(seed, cellX, cellZ, region, 0);
+            double regional = 1.0;
+            if (v4()) {
+                // Some regions are crowded, some open, and some favour one family.
+                regional = 0.45 + 1.1 * Hashing.unit(Hashing.combine(rh, 3));
+                weight = baseWeight.clone();
+                if (Hashing.unit(Hashing.combine(rh, 4)) < 0.5) {
+                    double pick = Hashing.unit(Hashing.combine(rh, 5)) * total;
+                    for (IslandType type : order()) {
+                        pick -= baseWeight[type.ordinal()];
+                        if (pick < 0) {
+                            weight[type.ordinal()] *= 3.5;
+                            break;
+                        }
+                    }
+                }
+            }
+            double regionTotal = 0;
+            for (double w : weight) {
+                regionTotal += w;
+            }
             Box area = new Box(cellX * macro + padH, minY + region * cfg.regionHeight() + padV,
                     cellZ * macro + padH, (cellX + 1) * macro - padH,
                     Math.min(minY + (region + 1) * cfg.regionHeight(), maxY) - padV, (cellZ + 1) * macro - padH);
             int n;
             if (v2()) {
                 // Aim for roughly a third of the area covered, whatever the configured sizes are.
-                double want = 0.42 * cfg.density() * (double) macro * macro / meanArea(weight);
+                double want = (v4() ? 0.62 * regional : 0.42) * cfg.density() * (double) macro * macro
+                        / meanArea(weight);
                 n = (int) want + (Hashing.unit(Hashing.combine(rh, 1)) < want - (int) want ? 1 : 0);
             } else {
                 double scale = (double) macro * macro / (160.0 * 160.0);
@@ -222,7 +266,7 @@ public final class IslandField {
             }
             int[] counts = new int[IslandType.COUNT];
             for (int i = 0; i < (v2() ? n : Math.max(1, n)); i++) {
-                double roll = Hashing.unit(Hashing.combine(rh, 10 + i)) * total;
+                double roll = Hashing.unit(Hashing.combine(rh, 10 + i)) * regionTotal;
                 for (IslandType type : order()) {
                     roll -= weight[type.ordinal()];
                     if (roll < 0) {
@@ -259,7 +303,11 @@ public final class IslandField {
             double wd = (t.minWidth() + t.maxWidth()) / 2.0;
             double ln = (t.minLength() + t.maxLength()) / 2.0;
             double fill = type == IslandType.CLUSTER ? 0.38 : type == IslandType.FRAGMENT ? 0.6
-                    : type == IslandType.CRESCENT ? 0.45 : type == IslandType.FRACTURED ? 0.55 : 0.62;
+                    : type == IslandType.CRESCENT ? 0.45 : type == IslandType.FRACTURED ? 0.55
+                    : type == IslandType.SKY_CALDERA || type == IslandType.BROKEN_HALO ? 0.34
+                    : type == IslandType.CELESTIAL_CHAIN ? 0.26 : type == IslandType.NEEDLE_FOREST ? 0.36
+                    : type == IslandType.SHATTERED_CONTINENT ? 0.46 : type == IslandType.FORKED_MESA ? 0.40
+                    : type == IslandType.TWIN_RIFT ? 0.50 : 0.62;
             sum += w * wd * ln * fill;
             total += w;
         }
@@ -296,6 +344,20 @@ public final class IslandField {
                 l = swap ? shortSide : longSide;
                 w = Math.max(t.minWidth(), Math.min(t.maxWidth(), w));
                 l = Math.max(t.minLength(), Math.min(t.maxLength(), l));
+            } else if (v4()) {
+                double roll = Hashing.unit(Hashing.combine(ah, 11));
+                int cls = 0;
+                while (cls < 4 && roll >= CLASS_EDGE[cls]) {
+                    cls++;
+                }
+                double q = CLASS_FROM[cls] + (CLASS_TO[cls] - CLASS_FROM[cls]) * Hashing.unit(Hashing.combine(ah, 12));
+                double q2 = Math.max(0, Math.min(1, q + (Hashing.unit(Hashing.combine(ah, 13)) - 0.5) * 0.3));
+                w = Math.max(t.minWidth(), (int) ((t.minWidth() + (t.maxWidth() - t.minWidth()) * q) * shrink));
+                l = Math.max(t.minLength(), (int) ((t.minLength() + (t.maxLength() - t.minLength()) * q2) * shrink));
+                if (rounded(type)) {
+                    double ratio = 0.88 + 0.24 * Hashing.unit(Hashing.combine(ah, 14));
+                    l = Math.max(t.minLength(), Math.min(t.maxLength(), (int) (w * ratio)));
+                }
             } else {
                 double skew = type == IslandType.ORGANIC ? 1.6 : type == IslandType.RUGGED ? 1.3 : 1.0;
                 w = Math.max(t.minWidth(), (int) (skewed(Hashing.combine(ah, 1), t.minWidth(), t.maxWidth(), skew) * shrink));
@@ -322,6 +384,15 @@ public final class IslandField {
             }
         }
         return serial;
+    }
+
+    /** Families built around a ring, a bowl or a round mass get a nearly square box. */
+    private static boolean rounded(IslandType type) {
+        return switch (type) {
+            case SKY_CALDERA, BROKEN_HALO, MAGMA_CALDERA, HOLLOW_GEODE, SHATTERED_CONTINENT, TERRACED_HIGHLANDS,
+                 BASALT_ORGAN -> true;
+            default -> false;
+        };
     }
 
     private boolean free(Box box, List<Box> placed, int gh, int gv) {

@@ -7,6 +7,7 @@ package dev.disconnected.core;
  */
 final class IslandShape implements Landform {
     private final Island island;
+    private final Forms4 forms;
     private final boolean v3;
     private final IslandType type;
     private final long id;
@@ -81,6 +82,7 @@ final class IslandShape implements Landform {
 
     IslandShape(Island island, boolean v3) {
         this.island = island;
+        this.forms = island.type().added() ? new Forms4(island) : null;
         this.v3 = v3;
         this.type = island.type();
         this.id = island.id();
@@ -271,6 +273,9 @@ final class IslandShape implements Landform {
 
     /** Fills out[] with up to two [lo, hi) pairs and returns how many; zero means the column is cut away. */
     int ranges(int x, int z, int[] out) {
+        if (forms != null) {
+            return forms.ranges(x, z, out);
+        }
         if (x < island.minX() || x >= island.maxX() || z < island.minZ() || z >= island.maxZ()) {
             return 0;
         }
@@ -398,6 +403,9 @@ final class IslandShape implements Landform {
     /** Height offset of the ground above or below the island's reference top. */
     @Override
     public int relief(int x, int z) {
+        if (forms != null) {
+            return forms.relief(x, z);
+        }
         if (!v3) {
             return legacyRelief(x, z);
         }
@@ -442,6 +450,9 @@ final class IslandShape implements Landform {
 
     /** True where the relief climbs or falls too fast for a vanilla tree to keep its shape. */
     boolean steepAt(int x, int z) {
+        if (forms != null) {
+            return forms.steep(x, z);
+        }
         if (!v3) {
             return false;
         }
@@ -465,11 +476,24 @@ final class IslandShape implements Landform {
 
     @Override
     public boolean carves() {
-        return v3 && chambers > 0;
+        return forms != null ? forms.carves() : v3 && chambers > 0;
+    }
+
+    @Override
+    public int pool(int x, int z) {
+        return forms == null ? 0 : forms.pool(x, z);
+    }
+
+    @Override
+    public boolean lush() {
+        return forms != null && forms.lush();
     }
 
     @Override
     public int flavor() {
+        if (forms != null) {
+            return forms.flavor();
+        }
         double r = u(90);
         return r < 0.22 ? 0 : r < 0.52 ? 1 : r < 0.77 ? 2 : r < 0.91 ? 3 : 4;
     }
@@ -482,6 +506,9 @@ final class IslandShape implements Landform {
     /** True where a cavern chamber or tunnel removes rock; y is the absolute destination height. */
     @Override
     public boolean hollow(int x, int y, int z) {
+        if (forms != null) {
+            return forms.hollow(x, y, z);
+        }
         if (chambers == 0) {
             return false;
         }

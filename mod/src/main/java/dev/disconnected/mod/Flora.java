@@ -1,6 +1,7 @@
 package dev.disconnected.mod;
 
 import dev.disconnected.core.Hashing;
+import dev.disconnected.core.IslandType;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
@@ -106,12 +107,155 @@ final class Flora {
                 overworldColumn(c, wx, wz);
             }
         }
+        pools();
         if (nether) {
+            caveGlow();
             fungi();
         } else if (end) {
             chorus();
         } else {
             trees();
+        }
+    }
+
+    private IslandType family(int c) {
+        int k = sp.family[c] - 1;
+        return k >= 0 && k < IslandType.values().length ? IslandType.values()[k] : null;
+    }
+
+    // Basins
+
+    private boolean solidCell(int c, int i) {
+        BlockState s = at(c, i);
+        return s != null && SurfacePass.kind(s) == SurfacePass.GROUND;
+    }
+
+    // A pool of water or lava dug into a basin and sealed by its own rim, built whole inside one chunk.
+    private void pools() {
+        int lc = 7 + (int) (unit(chunkX, chunkZ, 91) * 2);
+        int lz = 7 + (int) (unit(chunkX, chunkZ, 92) * 2);
+        int centre = lz << 4 | lc;
+        int kind = sp.poolOf[centre];
+        if (kind == 0 || (kind == 2) != nether) {
+            return;
+        }
+        double radius = (kind == 2 ? 5.4 : 3.8) * (0.78 + 0.22 * unit(chunkX, chunkZ, 93));
+        double phase = unit(chunkX, chunkZ, 94) * 6.28;
+        int[] disc = new int[256];
+        int[] ring = new int[256];
+        int nd = 0;
+        int nr = 0;
+        int lo = Integer.MAX_VALUE;
+        int hiGround = Integer.MIN_VALUE;
+        int ringLo = Integer.MAX_VALUE;
+        int ringHi = Integer.MIN_VALUE;
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) {
+                double dx = x - lc;
+                double dz = z - lz;
+                double d = Math.sqrt(dx * dx + dz * dz);
+                double r = radius * (0.92 + 0.16 * Math.sin(3 * Math.atan2(dz, dx) + phase));
+                int c = z << 4 | x;
+                if (d <= r) {
+                    if (!usable(c) || sp.poolOf[c] != kind || sp.steep[c]) {
+                        return;
+                    }
+                    disc[nd++] = c;
+                    hiGround = Math.max(hiGround, ground(c));
+                } else if (d <= r + 1.7) {
+                    if (!usable(c) || sp.steep[c]) {
+                        return;
+                    }
+                    ring[nr++] = c;
+                    ringLo = Math.min(ringLo, ground(c));
+                    ringHi = Math.max(ringHi, ground(c));
+                }
+            }
+        }
+        if (nd < 6 || nr == 0 || ringHi - ringLo > 4) {
+            return;
+        }
+        int level = ringLo - 1;
+        if (level < 8 || hiGround - level > 7) {
+            return;
+        }
+        for (int k = 0; k < nr; k++) {
+            int c = ring[k];
+            if (!solidCell(c, level) || !solidCell(c, level - 1) || !solidCell(c, level - 2)) {
+                return;
+            }
+        }
+        for (int k = 0; k < nd; k++) {
+            int c = disc[k];
+            BlockState above = at(c, ground(c) + 1);
+            if (above != null && SurfacePass.kind(above) == SurfacePass.TRUNK) {
+                return;
+            }
+        }
+        BlockState liquid = (kind == 2 ? Blocks.LAVA : Blocks.WATER).defaultBlockState();
+        BlockState bed = (kind == 2 ? Blocks.BASALT : Blocks.CLAY).defaultBlockState();
+        BlockState hot = Blocks.MAGMA_BLOCK.defaultBlockState();
+        for (int k = 0; k < nd; k++) {
+            int c = disc[k];
+            int g = ground(c);
+            for (int y = level + 1; y <= Math.max(g, level) + 6; y++) {
+                if (at(c, y) != null) {
+                    put(c, y, AIR);
+                }
+            }
+            put(c, level, liquid);
+            put(c, level - 1, liquid);
+            int wx = (chunkX << 4) + (c & 15);
+            int wz = (chunkZ << 4) + (c >> 4);
+            put(c, level - 2, kind == 2 && unit(wx, wz, 95) < 0.22 ? hot : bed);
+            for (int y = level - 3; y >= Math.max(1, level - 6); y--) {
+                BlockState below = at(c, y);
+                if (below != null && !below.isAir() && SurfacePass.kind(below) != SurfacePass.OTHER) {
+                    break;
+                }
+                put(c, y, bed);
+            }
+        }
+    }
+
+    // Glowstone clusters hang from the ceilings of caverns, and quartz shows in the walls.
+    private void caveGlow() {
+        for (int c = 0; c < 256; c++) {
+            IslandType f = family(c);
+            if ((f != IslandType.ASH_CAVERN && f != IslandType.INVERTED_FANGS && f != IslandType.BASALT_ORGAN)
+                    || !usable(c)) {
+                continue;
+            }
+            int wx = (chunkX << 4) + (c & 15);
+            int wz = (chunkZ << 4) + (c >> 4);
+            int g = ground(c);
+            int start = 0;
+            while (start < g && (at(c, start) == null || at(c, start).isAir())) {
+                start++;
+            }
+            for (int i = Math.max(4, start); i < g - 7; i++) {
+                BlockState here = at(c, i);
+                if (here == null || !here.isAir() || !hasFloor(c, i)) {
+                    continue;
+                }
+                BlockState above = at(c, i + 1);
+                BlockState below = at(c, i - 1);
+                if (above != null && netherSolid(above)) {
+                    double r = unit(wx, wz + i * 131, 101);
+                    if (r < 0.020) {
+                        put(c, i + 1, Blocks.GLOWSTONE.defaultBlockState());
+                        int n = (int) (unit(wx, wz + i * 131, 102) * 3);
+                        for (int k = 0; k < n && free(c, i - k); k++) {
+                            put(c, i - k, Blocks.GLOWSTONE.defaultBlockState());
+                        }
+                    } else if (r < 0.045) {
+                        put(c, i + 1, Blocks.NETHER_QUARTZ_ORE.defaultBlockState());
+                    }
+                }
+                if (below != null && netherSolid(below) && unit(wx, wz + i * 131, 103) < 0.03) {
+                    put(c, i - 1, Blocks.NETHER_QUARTZ_ORE.defaultBlockState());
+                }
+            }
         }
     }
 
@@ -187,7 +331,9 @@ final class Flora {
 
     // Glowing vines drop from the rim of the underside on grassy islands.
     private void underside(int c, int wx, int wz, int g, BlockState top) {
-        if (sp.depth[c] >= 16 || !top.is(Blocks.GRASS_BLOCK) || unit(wx, wz, 31) >= 0.09) {
+        boolean lushy = sp.lush[c];
+        if (sp.depth[c] >= (lushy ? 30 : 16) || !top.is(Blocks.GRASS_BLOCK)
+                || unit(wx, wz, 31) >= (lushy ? 0.30 : 0.09)) {
             return;
         }
         int b = 0;
@@ -202,7 +348,7 @@ final class Flora {
             return;
         }
         put(c, b, Blocks.MOSS_BLOCK.defaultBlockState());
-        hang(c, b - 1, 3 + (int) (unit(wx, wz, 32) * 7), true);
+        hang(c, b - 1, 3 + (int) (unit(wx, wz, 32) * (lushy ? 12 : 7)), true);
     }
 
     private static boolean stoneLike(BlockState s) {
@@ -348,6 +494,16 @@ final class Flora {
                     put(c, g + 1, Blocks.WARPED_ROOTS.defaultBlockState());
                 } else if (r < 0.26) {
                     put(c, g + 1, Blocks.NETHER_SPROUTS.defaultBlockState());
+                } else if (r < 0.30 && family(c) == IslandType.WARPED_SHELVES && !sp.steep[c]) {
+                    int len = 1 + (int) (unit(wx, wz, 54) * 4);
+                    int n = 0;
+                    while (n < len && free(c, g + 1 + n)) {
+                        n++;
+                    }
+                    for (int k = 0; k < n; k++) {
+                        put(c, g + 1 + k, k == n - 1 ? Blocks.TWISTING_VINES.defaultBlockState()
+                                : Blocks.TWISTING_VINES_PLANT.defaultBlockState());
+                    }
                 }
             }
             case 3 -> {
@@ -390,18 +546,19 @@ final class Flora {
 
     // Crimson and warped fungi: a stem and a layered cap of wart blocks, with shroomlight and weeping vines.
     private void fungi() {
-        for (int gx = 0; gx < 2; gx++) {
-            for (int gz = 0; gz < 2; gz++) {
+        for (int gx = 0; gx < 3; gx++) {
+            for (int gz = 0; gz < 3; gz++) {
                 int wxCell = (chunkX << 4) + gx;
                 int wzCell = (chunkZ << 4) + gz;
-                int lx = 4 + gx * 4 + (int) (unit(wxCell, wzCell, 71) * 4);
-                int lz = 4 + gz * 4 + (int) (unit(wxCell, wzCell, 72) * 4);
+                int lx = 3 + gx * 3 + (int) (unit(wxCell, wzCell, 71) * 3);
+                int lz = 3 + gz * 3 + (int) (unit(wxCell, wzCell, 72) * 3);
                 int c = lz << 4 | lx;
                 if (!usable(c) || sp.steep[c] || sp.depth[c] < 8) {
                     continue;
                 }
                 int flavor = sp.flavor[c];
-                if ((flavor != 1 && flavor != 2) || unit(wxCell, wzCell, 73) > 0.62) {
+                boolean forest = family(c) == IslandType.CRIMSON_LABYRINTH || family(c) == IslandType.WARPED_SHELVES;
+                if ((flavor != 1 && flavor != 2) || unit(wxCell, wzCell, 73) > (forest ? 0.74 : 0.42)) {
                     continue;
                 }
                 int g = ground(c);
@@ -514,7 +671,8 @@ final class Flora {
                 int lx = 3 + gx * 3 + (int) (unit(wxCell, wzCell, 81) * 3);
                 int lz = 3 + gz * 3 + (int) (unit(wxCell, wzCell, 82) * 3);
                 int c = lz << 4 | lx;
-                if (!usable(c) || sp.steep[c] || sp.depth[c] < 5 || unit(wxCell, wzCell, 83) > 0.30) {
+                if (!usable(c) || sp.steep[c] || sp.depth[c] < 5
+                        || unit(wxCell, wzCell, 83) > (family(c) != null && family(c).added() ? 0.52 : 0.30)) {
                     continue;
                 }
                 int g = ground(c);

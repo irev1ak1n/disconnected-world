@@ -28,7 +28,7 @@ public record IslandConfig(
 
     /** The default layout: all five island types, sized by the type settings. */
     public static IslandConfig varied() {
-        return new IslandConfig(6, 400, 6, 400, 6, 96, 8, 24, 6, 20, 2, 5, -12, 12, 192, 1.0, Shape.NATURAL,
+        return new IslandConfig(6, 760, 6, 760, 6, 96, 8, 24, 6, 20, 2, 5, -12, 12, 192, 1.0, Shape.NATURAL,
                 Mix.defaults());
     }
 

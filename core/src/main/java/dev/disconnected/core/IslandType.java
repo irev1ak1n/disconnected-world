@@ -12,10 +12,31 @@ public enum IslandType {
     ARCH("arch"),
     CRESCENT("crescent"),
     PLATEAU("plateau"),
+    SKY_CALDERA("sky_caldera"),
+    TWIN_RIFT("twin_rift"),
+    STONE_ARCH("stone_arch"),
+    TERRACED_HIGHLANDS("terraced_highlands"),
+    HANGING_GARDENS("hanging_gardens"),
+    SHATTERED_CONTINENT("shattered_continent"),
+    BASALT_ORGAN("basalt_organ"),
+    MAGMA_CALDERA("magma_caldera"),
+    CRIMSON_LABYRINTH("crimson_labyrinth"),
+    INVERTED_FANGS("inverted_fangs"),
+    ASH_CAVERN("ash_cavern"),
+    WARPED_SHELVES("warped_shelves"),
+    BROKEN_HALO("broken_halo"),
+    CATHEDRAL_ARCHES("cathedral_arches"),
+    HOLLOW_GEODE("hollow_geode"),
+    NEEDLE_FOREST("needle_forest"),
+    FORKED_MESA("forked_mesa"),
+    CELESTIAL_CHAIN("celestial_chain"),
     LEGACY("legacy");
 
-    /** Families of the current layout; older stored layouts only use the first five. */
-    public static final int COUNT = 10;
+    /** Families of the current layout; stored version 3 layouts use the first ten, older ones the first five. */
+    public static final int COUNT = 28;
+
+    /** Families that existed before layout version 4. */
+    public static final int COUNT_V3 = 10;
 
     private final String key;
 
@@ -51,8 +72,40 @@ public enum IslandType {
             case ARCH -> 42;
             case CRESCENT -> 44;
             case PLATEAU -> 36;
+            case SKY_CALDERA -> 64;
+            case TWIN_RIFT -> 56;
+            case STONE_ARCH -> 56;
+            case TERRACED_HIGHLANDS -> 66;
+            case HANGING_GARDENS -> 44;
+            case SHATTERED_CONTINENT -> 64;
+            case BASALT_ORGAN -> 60;
+            case MAGMA_CALDERA -> 50;
+            case CRIMSON_LABYRINTH -> 46;
+            case INVERTED_FANGS -> 50;
+            case ASH_CAVERN -> 40;
+            case WARPED_SHELVES -> 44;
+            case BROKEN_HALO -> 44;
+            case CATHEDRAL_ARCHES -> 56;
+            case HOLLOW_GEODE -> 44;
+            case NEEDLE_FOREST -> 56;
+            case FORKED_MESA -> 48;
+            case CELESTIAL_CHAIN -> 40;
             default -> 0;
         };
+    }
+
+    /** True for the eighteen families added in layout version 4. */
+    public boolean added() {
+        return ordinal() >= COUNT_V3 && this != LEGACY;
+    }
+
+    /** Dimension a version 4 family belongs to, or null for families that appear everywhere. */
+    public String home() {
+        if (!added()) {
+            return null;
+        }
+        int i = ordinal() - COUNT_V3;
+        return i < 6 ? "minecraft:overworld" : i < 12 ? "minecraft:the_nether" : "minecraft:the_end";
     }
 
     public String key() {

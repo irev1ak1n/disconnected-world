@@ -6,8 +6,11 @@ import java.util.List;
 /** The five island types with their settings, plus how often clusters are picked. */
 public record Mix(List<TypeSettings> types, double clusterFrequency, int version) {
 
-    /** Version 1 islands are plain slices; 2 follows the real surface; 3 adds ten families, synthetic relief and caves. */
-    public static final int CURRENT = 3;
+    /**
+     * Version 1 islands are plain slices; 2 follows the real surface; 3 adds ten families, synthetic relief and
+     * caves; 4 adds eighteen dimension-specific families, size classes and regional density.
+     */
+    public static final int CURRENT = 4;
 
     public Mix(List<TypeSettings> types, double clusterFrequency) {
         this(types, clusterFrequency, CURRENT);
@@ -16,16 +19,37 @@ public record Mix(List<TypeSettings> types, double clusterFrequency, int version
 
     private static TypeSettings[] fresh() {
         return new TypeSettings[]{
-                new TypeSettings(true, 20, 48, 128, 48, 128, 18, 38),
-                new TypeSettings(true, 15, 128, 320, 128, 320, 40, 72),
-                new TypeSettings(true, 3, 24, 64, 24, 64, 12, 24),
-                new TypeSettings(true, 12, 80, 180, 80, 180, 34, 64),
-                new TypeSettings(true, 7, 140, 260, 140, 260, 16, 34),
-                new TypeSettings(true, 15, 160, 400, 160, 400, 30, 56),
-                new TypeSettings(true, 9, 80, 200, 80, 200, 40, 70),
-                new TypeSettings(true, 7, 80, 180, 80, 180, 28, 48),
-                new TypeSettings(true, 5, 100, 220, 100, 220, 22, 40),
-                new TypeSettings(true, 7, 100, 240, 100, 240, 16, 30)};
+                new TypeSettings(true, 20, 32, 140, 32, 140, 18, 38),
+                new TypeSettings(true, 15, 128, 420, 128, 420, 40, 72),
+                new TypeSettings(true, 3, 20, 64, 20, 64, 12, 24),
+                new TypeSettings(true, 12, 80, 220, 80, 220, 34, 64),
+                new TypeSettings(true, 7, 140, 300, 140, 300, 16, 34),
+                new TypeSettings(true, 15, 160, 520, 160, 520, 30, 56),
+                new TypeSettings(true, 9, 80, 220, 80, 220, 40, 70),
+                new TypeSettings(true, 7, 80, 200, 80, 200, 28, 48),
+                new TypeSettings(true, 5, 100, 240, 100, 240, 22, 40),
+                new TypeSettings(true, 7, 100, 260, 100, 260, 16, 30),
+                // Overworld
+                new TypeSettings(true, 14, 160, 560, 160, 560, 40, 70),
+                new TypeSettings(true, 14, 200, 560, 160, 420, 30, 60),
+                new TypeSettings(true, 14, 120, 320, 90, 240, 44, 72),
+                new TypeSettings(true, 16, 120, 380, 120, 380, 36, 64),
+                new TypeSettings(true, 16, 90, 300, 90, 300, 36, 70),
+                new TypeSettings(true, 10, 300, 740, 300, 740, 44, 72),
+                // Nether
+                new TypeSettings(true, 16, 100, 300, 100, 300, 40, 70),
+                new TypeSettings(true, 12, 110, 320, 110, 320, 40, 66),
+                new TypeSettings(true, 16, 140, 360, 140, 360, 34, 60),
+                new TypeSettings(true, 14, 100, 300, 100, 300, 50, 80),
+                new TypeSettings(true, 12, 110, 300, 110, 300, 50, 80),
+                new TypeSettings(true, 14, 120, 340, 120, 340, 30, 56),
+                // End
+                new TypeSettings(true, 12, 160, 520, 160, 520, 26, 50),
+                new TypeSettings(true, 12, 100, 300, 100, 300, 50, 80),
+                new TypeSettings(true, 12, 100, 280, 100, 280, 56, 84),
+                new TypeSettings(true, 18, 120, 360, 120, 360, 56, 90),
+                new TypeSettings(true, 14, 140, 380, 140, 380, 36, 64),
+                new TypeSettings(true, 14, 260, 700, 120, 320, 24, 46)};
     }
 
     public static Mix defaults() {
@@ -51,6 +75,12 @@ public record Mix(List<TypeSettings> types, double clusterFrequency, int version
         TypeSettings s = of(type);
         if (!s.enabled() || s.weight() <= 0) {
             return 0;
+        }
+        if (type.added()) {
+            // The eighteen added families only appear in their own dimension.
+            if (version < 4 || !dimension.equals(type.home())) {
+                return 0;
+            }
         }
         double w = s.weight();
         if (type == IslandType.CLUSTER) {
@@ -107,7 +137,7 @@ public record Mix(List<TypeSettings> types, double clusterFrequency, int version
 
     public String encode() {
         StringBuilder sb = new StringBuilder();
-        int count = version >= 3 ? IslandType.COUNT : 5;
+        int count = version >= 4 ? IslandType.COUNT : version >= 3 ? IslandType.COUNT_V3 : 5;
         for (int i = 0; i < count; i++) {
             sb.append(types.get(i).encode()).append('/');
         }

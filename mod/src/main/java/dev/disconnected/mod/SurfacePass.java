@@ -86,6 +86,9 @@ final class SurfacePass {
     final int[] groundDest = new int[256];
     final int[] relOf = new int[256];
     final int[] flavor = new int[256];
+    final byte[] family = new byte[256];
+    final byte[] poolOf = new byte[256];
+    final boolean[] lush = new boolean[256];
     final boolean[] filled = new boolean[256];
     final int[] fillSrc;
     final int[] fillLo;
@@ -344,6 +347,7 @@ final class SurfacePass {
                 mask.set(c, r, lo, Math.max(lo, top), SYNTH);
                 Landform made = mask.owner(c, r);
                 if (made != null && made.sculpts()) {
+                    family[c] = (byte) (made.kind().ordinal() + 1);
                     flavor[c] = made.flavor();
                     steep[c] = made.steep(x, z);
                     groundDest[c] = Math.max(lo, top) - 1;
@@ -365,6 +369,9 @@ final class SurfacePass {
         steep[c] = sculpt && form.steep(wx, wz);
         relOf[c] = rel;
         flavor[c] = sculpt ? form.flavor() : -1;
+        family[c] = sculpt ? (byte) (form.kind().ordinal() + 1) : 0;
+        poolOf[c] = sculpt ? (byte) form.pool(wx, wz) : 0;
+        lush[c] = sculpt && form.lush();
         filled[c] = sculpt && fillSrc[slot] >= 0;
         int shift = lift + rel;
         int cap = sculpt ? Math.max(8, head - 18) : head * 2 / 5;

@@ -200,6 +200,7 @@ final class Commands {
         DisconnectedWorld.Settings s = DisconnectedWorld.settings();
         int version = s.layout().mixed() ? s.layout().mix().version() : 0;
         String generator = switch (version) {
+            case 4 -> "generator: landscape v4 (28 island families, size classes, regional density, carved caverns)";
             case 3 -> "generator: landscape v3 (ten island families, sculpted relief, carved caverns)";
             case 2 -> "generator: terrain-aware v2 (stored layout of an older world)";
             case 1 -> "generator: sliced terrain v1 (stored layout of an older world)";

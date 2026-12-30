@@ -19,6 +19,16 @@ public interface Landform {
 
     IslandType kind();
 
+    /** 0 for ordinary ground, 1 inside a basin meant for a water pool, 2 inside one meant for a lava lake. */
+    default int pool(int x, int z) {
+        return 0;
+    }
+
+    /** True for families that should hang extra vines and moss. */
+    default boolean lush() {
+        return false;
+    }
+
     /** Per-island theme 0..4; in the Nether: wastes, crimson, warped, basalt, soul valley. */
     int flavor();
 }
