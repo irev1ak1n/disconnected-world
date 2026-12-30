@@ -2,6 +2,23 @@
 
 ## 0.1.0 (release candidate, not published)
 
+### Eighteen added island families (layout version 4)
+
+- Six Overworld, six Nether and six End families, each with its own geometry: sky caldera, twin rift, stone arch,
+  terraced highlands, hanging gardens, shattered continent; basalt organ, magma caldera, crimson labyrinth, inverted
+  fangs, ash cavern, warped shelves; broken halo, cathedral arches, hollow geode, needle forest, forked mesa,
+  celestial chain. They only appear in their own dimension. Details in `CONFIGURATION.md`.
+- New worlds use layout version 4. Worlds with a stored version 1, 2 or 3 layout generate exactly as before.
+- Size classes (small to legendary), larger size ranges for the existing families (up to 520 blocks, 740 for the
+  shattered continent), about 50% more covered area, and per-region density and favoured families.
+- Arches, tunnels, chambers and entrances are carved as capsules and rooms with rough walls; ash caverns and geodes
+  keep columns and stepped floors inside their chambers.
+- Water pools are dug into flat terraces and lava pools into caldera basins; each pool is built whole inside a chunk
+  and sealed by its own rim.
+- Hanging gardens hang more vines; crimson and warped families grow more fungi; warped shelves get twisting vines; End
+  families grow more chorus; ash caverns, basalt fields and fang islands get glowstone and quartz in their caves.
+- `/disconnectedworld status` reports `landscape v4`.
+
 ### Landscape generation (layout version 3)
 
 - Ten island families instead of five: organic, massive, fractured (continental plates split by ravines), rugged,

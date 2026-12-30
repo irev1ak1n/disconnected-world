@@ -156,6 +156,18 @@ Compact preset, seed 424242, 256 chunks, 1.21.11, one run: generation 28 s vanil
   restart are exercised with real packets; entering portals, the dragon kill and the credits are driven by server
   commands. A human playthrough is still listed in MANUAL_TEST.md.
 
+## Added families (layout version 4)
+
+New worlds also get eighteen families that only appear in their own dimension (see `CONFIGURATION.md`). They use the same
+pipeline; each adds its own outline and underside recipe to the shape engine (`Forms4`): rings with a through hole, a
+meandering fault, bent tunnels, stacked offset tiers, overhang lobes and bridges, satellite fields, pillar fields,
+rim-and-basin craters, chasm networks, tapered fangs, large linked chambers, offset shelves, broken rings, ridge arches,
+dome geodes, spire grids, forked arms and island chains. Rooms and tunnels are carved after the rock is placed, never
+closer than 8 blocks to the ground.
+
+Not implemented for these families: slopes or ramps between shelves, bridges between chain islands that are not part of
+the same island, leaning spires, glowstone in the End, waterfalls. Pools are small and per chunk, not single large lakes.
+
 ## How landscapes are built (layout version 3)
 
 1. **Planning.** The layout is a pure function of the seed, so chunks agree without talking to each other. Space is cut

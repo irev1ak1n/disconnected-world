@@ -107,6 +107,13 @@ biomes, ores and structures differ between versions as they do in vanilla.
 All nine jars were rebuilt with the new generation and **compile only**. Nothing was started or tested at runtime after
 the redesign. The "smoke" results above were measured on the previous layout and do not cover the new generation.
 
+## Status after the added families (layout version 4)
+
+- Minecraft 26.3: jar compiled with `assemble`. No test, server or client was run, so nothing of layout version 4 has
+  a runtime result.
+- The eight other jars in `dist/` are still older builds (version 2). They are not rebuilt until the 26.3 result is
+  approved.
+
 ## Status after the landscape redesign (layout version 3)
 
 - Minecraft 26.3: jar compiled. Nothing was run, so the new generation has no runtime test result at all.

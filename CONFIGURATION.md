@@ -4,7 +4,7 @@
 
 | Key | Default | Reloadable | Meaning |
 | --- | --- | --- | --- |
-| `preset` | `varied` | no | `varied` (ten island families), `classic_3d`, `compact`, `extreme`, `massive`, `rectangular`, `disconnected_chunks`, `custom` |
+| `preset` | `varied` | no | `varied` (28 island families), `classic_3d`, `compact`, `extreme`, `massive`, `rectangular`, `disconnected_chunks`, `custom` |
 | `customSeed` | `0` | no | Non-zero replaces the world seed for the island layout only |
 | `island.*` | varied values | no | Used with `preset: custom`: see the island settings below |
 | `progressionProtection` | `true` | yes | Keeps stronghold portal rooms, fortress blaze-spawner rooms, Bastion remnants, End cities and the End arena whole |
@@ -56,6 +56,43 @@ multiplies the weight of `cluster` everywhere.
 
 Layout version 3 uses `regionHeight` 192. Worlds created earlier keep their stored layout (version 1 or 2, five
 families, old sizes) and generate exactly as before; the five new families are off in them.
+
+## Added families (layout version 4)
+
+New worlds use layout version 4: the ten families above (with wider default size ranges) plus eighteen that only
+appear in their own dimension. Worlds created with version 3 or earlier keep their stored layout; the eighteen are
+off in them.
+
+| Family | Dimension | Weight | Size (width) | Depth | Geometry |
+| --- | --- | --- | --- | --- | --- |
+| `sky_caldera` | Overworld | 14 | 160-560 | 40-70 | Warped ring of mountains around a hole that goes through the island, optional gaps, caves under the outer rim |
+| `twin_rift` | Overworld | 14 | 200-560 | 30-60 | One massif split by a meandering canyon, plates at different heights, islets in the canyon |
+| `stone_arch` | Overworld | 14 | 120-320 | 44-72 | Mountain with one to three bent tunnels through it and a ridge above each |
+| `terraced_highlands` | Overworld | 16 | 120-380 | 36-64 | Two to five offset tiers, cliffs with caves between them, water pools on flat tiers |
+| `hanging_gardens` | Overworld | 16 | 90-300 | 36-70 | Forested body with deep overhangs, outlying platforms, rock bridges, cave mouths, extra hanging vines |
+| `shattered_continent` | Overworld | 10 | 300-740 | 44-72 | Large mountainous landmass with a rift, ringed by 5-15 satellites at other heights |
+| `basalt_organ` | Nether | 16 | 100-300 | 40-70 | Slab with a field of flat-topped pillars rising and hanging, small caves in the slab |
+| `magma_caldera` | Nether | 12 | 110-320 | 40-66 | Volcano with a rim, a lowered basin holding lava pools, caverns underneath |
+| `crimson_labyrinth` | Nether | 16 | 140-360 | 34-60 | Branching landmass cut by four to six chasms with natural rock bridges |
+| `inverted_fangs` | Nether | 14 | 100-300 | 50-80 | Thin volcanic slab with 9-16 tapered downward fangs of different size and direction |
+| `ash_cavern` | Nether | 12 | 110-300 | 50-80 | Thick shell with large linked chambers, floor ledges, support columns, openings in several sides |
+| `warped_shelves` | Nether | 14 | 120-340 | 30-56 | Three to five overlapping shelves at different heights, caves under the upper ones |
+| `broken_halo` | End | 12 | 160-520 | 26-50 | Ring broken into three to five tapering crescents, each at its own height, with loose fragments |
+| `cathedral_arches` | End | 12 | 100-300 | 50-80 | Branching ridges pierced by tall vertical or diagonal arches, with pillars between them |
+| `hollow_geode` | End | 12 | 100-280 | 56-84 | Thick dome around a large irregular chamber with ledges, columns and several entrances |
+| `needle_forest` | End | 18 | 120-360 | 56-90 | Field of tall tapering spires, some broad with flat tops, some tied by ridges |
+| `forked_mesa` | End | 14 | 140-380 | 36-64 | Central mass with three to five curved arms that fork, caves along the arms |
+| `celestial_chain` | End | 14 | 260-700 | 24-46 | Four to ten islands along a curved path at different heights, some joined by narrow bridges |
+
+Size classes: in layout version 4 each island first picks a class and then a size inside it, relative to its family's
+range: small 20%, medium 35%, large 30%, massive 12%, legendary 3%. The legendary class sits at the top 7% of a
+family's range, so the very largest islands only exist for families whose maximum is large.
+
+Density: roughly 50% more of the space is covered than in version 3. Each cell and vertical region also rolls its own
+density (45% to 155% of the average), so some regions are crowded and others open, and half of them favour one family
+(weight x3.5), which makes regions dominated by one kind of landform.
+
+All eighteen can be switched off or retuned with `types.<family>.<key>` like any other family.
 
 ## Custom layouts
 

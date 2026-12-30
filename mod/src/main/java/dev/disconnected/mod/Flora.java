@@ -139,7 +139,7 @@ final class Flora {
         if (kind == 0 || (kind == 2) != nether) {
             return;
         }
-        double radius = (kind == 2 ? 5.4 : 3.8) * (0.78 + 0.22 * unit(chunkX, chunkZ, 93));
+        double radius = (kind == 2 ? 4.6 : 3.8) * (0.78 + 0.22 * unit(chunkX, chunkZ, 93));
         double phase = unit(chunkX, chunkZ, 94) * 6.28;
         int[] disc = new int[256];
         int[] ring = new int[256];

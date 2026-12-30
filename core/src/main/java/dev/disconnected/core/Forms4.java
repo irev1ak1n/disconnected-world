@@ -770,7 +770,7 @@ final class Forms4 {
         double minR = Math.min(b, 40);
         for (int k = 0; k < lobes; k++) {
             double tt = (k + 0.5 + (u(13 + k) - 0.5) * 0.4) / lobes;
-            double mu = (tt - 0.5) * 1.78 * a;
+            double mu = (tt - 0.5) * 1.66 * a;
             double mv = 0.52 * b * Math.sin(Math.PI * 2 * cyc * tt + ph);
             double rr = Math.max(minR * 0.55, b * (0.28 + 0.30 * u(24 + k)));
             lU[k] = mu;
@@ -895,6 +895,10 @@ final class Forms4 {
             case CELESTIAL_CHAIN -> chain(x, z, s);
             default -> false;
         };
+        if (in) {
+            // Anything that reaches the edge of the island's box rounds off into a rim instead of a straight cut.
+            s[Q] = Math.max(s[Q], (s[RHO] - 0.90) / 0.08);
+        }
         return in && s[Q] < 1;
     }
 
