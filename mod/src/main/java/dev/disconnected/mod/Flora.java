@@ -118,9 +118,11 @@ final class Flora {
         }
     }
 
+    private static final IslandType[] TYPES = IslandType.values();
+
     private IslandType family(int c) {
         int k = sp.family[c] - 1;
-        return k >= 0 && k < IslandType.values().length ? IslandType.values()[k] : null;
+        return k >= 0 && k < TYPES.length ? TYPES[k] : null;
     }
 
     // Basins

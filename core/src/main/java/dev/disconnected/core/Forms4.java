@@ -314,14 +314,15 @@ final class Forms4 {
         double rh = Math.max(8, Math.min(16, 0.2 * b));
         double rv = Math.max(9, Math.min(15, 0.24 * t));
         for (int k = 0; k < tunnels; k++) {
-            double mv0 = (k - (tunnels - 1) / 2.0) * 0.42 * b + (u(12 + k) - 0.5) * 0.12 * b;
-            double bend = (u(15 + k) - 0.5) * 0.35 * b;
-            double mid = (u(18 + k) - 0.5) * 0.3 * a;
+            // Tunnels cross the short way, spaced along the long axis, so each one stays a passage and not a pipe.
+            double mu0 = (k - (tunnels - 1) / 2.0) * 0.5 * a + (u(12 + k) - 0.5) * 0.12 * a;
+            double bend = (u(15 + k) - 0.5) * 0.35 * a * 0.5;
+            double mid = (u(18 + k) - 0.5) * 0.3 * b;
             double y = minY + t * (0.44 + 0.12 * u(21 + k));
             double y2 = y + (u(24 + k) - 0.5) * 6;
-            addCarver(-1.2 * a, y, mv0, mid, y2, mv0 + bend, rh, rv, false);
-            addCarver(mid, y2, mv0 + bend, 1.2 * a, y, mv0, rh, rv, false);
-            fLen[k] = mv0;
+            addCarver(mu0, y, -1.2 * b, mu0 + bend, y2, mid, rh, rv, false);
+            addCarver(mu0 + bend, y2, mid, mu0, y, 1.2 * b, rh, rv, false);
+            fLen[k] = mu0;
             fWob[k] = bend;
             fAlong[k] = mid;
             fHalf[k] = rh;
@@ -1030,8 +1031,8 @@ final class Forms4 {
         double boost = 0;
         double[] tt = new double[1];
         for (int k = 0; k < faults; k++) {
-            double d1 = segDist(s[MU], s[MV], -1.2 * a, fLen[k], fAlong[k], fLen[k] + fWob[k], tt);
-            double d2 = segDist(s[MU], s[MV], fAlong[k], fLen[k] + fWob[k], 1.2 * a, fLen[k], tt);
+            double d1 = segDist(s[MU], s[MV], fLen[k], -1.2 * b, fLen[k] + fWob[k], fAlong[k], tt);
+            double d2 = segDist(s[MU], s[MV], fLen[k] + fWob[k], fAlong[k], fLen[k], 1.2 * b, tt);
             double d = Math.min(d1, d2);
             boost = Math.max(boost, 16 * (1 - Math.min(1, d / (fHalf[k] * 2.2))));
         }
